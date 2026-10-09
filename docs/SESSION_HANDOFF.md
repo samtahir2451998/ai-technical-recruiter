@@ -41,7 +41,10 @@ Total: 38 pilot screens + 1 state. Briefs: `docs/CLAUDE_DESIGN_V2_BRIEF.md`, `do
 - Claude reviewed all 39 frames in present mode. Main problems: stacked/wrapping status chips, split IDs and dates, clipped row actions (C4), too many row actions (B3), duplicated captions (A6/A7), hashes shown to candidates (A8), large empty areas (A1–A3, A12, C1, C5, C6, 2d, 2j).
 - Fix brief: `docs/CLAUDE_DESIGN_FIX_PASS_1.md` (global rules + per-screen fixes). Sent to the Claude Design chat; frames edited in place (Version 1 untouched).
 - Dev database re-checked: PostgreSQL 18 service running; API `/health/ready` = 200 Healthy.
-- **Next:** verify each fixed frame in present mode → owner approval (`COMPETITOR_REVIEW_APPROVED`) → P01-05 frontend.
+- Fix pass 1 + 1b applied and spot-checked (2b, 2c, 2d, C4 OK).
+- **Visual refresh** (owner: "lacks attraction and modern touch"; chose **Indigo + aqua**): `docs/CLAUDE_DESIGN_VISUAL_REFRESH.md` applied to all 4 files — new tokens, AI = violet→aqua gradient border, human = solid, in-frame animations (stagger, pulsing agent dots, count-ups, activity feed, board card glide, evidence chain draw, diff typing), reduced-motion off. Frontend must implement these for real.
+- **Landing page + public pages** (owner request; not in earlier plan): competitor website gap check `docs/COMPETITOR_WEBSITE_GAPS.md`; brief `docs/CLAUDE_DESIGN_LANDING_PAGE.md` (landing, How our AI works, For candidates, Security and privacy, Request a pilot; legal text marked draft). Sent to Claude Design as a new file.
+- **Next:** verify landing page → owner approval (`COMPETITOR_REVIEW_APPROVED`) → P01-05 frontend (public routes + portals).
 
 ## How to work with this owner (also in memory)
 - Plain language, bullets/tables, direct answers, costs in PKR.
