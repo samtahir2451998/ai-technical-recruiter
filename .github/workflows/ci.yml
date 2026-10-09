@@ -19,7 +19,9 @@ jobs:
     timeout-minutes: 20
     services:
       postgres:
-        image: postgres:18
+        # Official Docker library image via the AWS ECR Public mirror: Docker Hub pulls from
+        # GitHub runners timed out repeatedly on 2026-10-10 (PR #124).
+        image: public.ecr.aws/docker/library/postgres:18
         env:
           POSTGRES_USER: aitr_test
           # CI-only throwaway database password; not a real secret, service lives only for this job.
