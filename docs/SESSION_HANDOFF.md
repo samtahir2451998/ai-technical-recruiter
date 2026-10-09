@@ -27,6 +27,14 @@ Total: 38 pilot screens + 1 state. Briefs: `docs/CLAUDE_DESIGN_V2_BRIEF.md`, `do
 3. Then compare screens with competitors and give our own verdict (owner request).
 4. Apply feedback → owner approval (`COMPETITOR_REVIEW_APPROVED`) → build P01-05 frontend → Phase 2 (logins, memberships, permissions).
 
+## Update 2026-10-10 (later): external review round
+- **ChatGPT review #1** (owner's file `C:\Users\Tech Mehal\Downloads\AI_Technical_Recruiter_Product_Review.pdf`): 7.3/10 current, 8.2/10 potential, risk HIGH. Not yet clearly more agentic than HackerRank Chakra / CodeSignal; strongest differentiator = candidate-supervised AI coding (5/5). Competitor overall (of 5): Chakra 4.4, CodeSignal 4.3, ours 4.2 potential, CoderPad 3.8, Testlify 3.6, HackerEarth 3.4. Top 10 fixes: measurable agent capability matrix; evidence-first decision brief deep links; define uncertainty + NOT ASSESSED; fairness/validity program; integrity = review prompts + appeal + backend no-auto-reject; exception/recovery states; operational privacy (retention, export, no-camera route); role-specific navigation; governed Role Blueprint (approval, versions, preview); enterprise readiness + pricing validation.
+- **Caveat:** ChatGPT only saw ONE compressed page of screens — screen-level review was nearly blind; many "missing" items already exist.
+- **Follow-up prompt** for a proper pass: `docs/CHATGPT_FOLLOWUP_PROMPT.txt` (asks for agent capability matrix, all 39 screens reviewed, exists/partial/missing re-check, project-level review, updated score vs 7.3/8.2, 9x9 competitor table with confidence, top 10, PDF report).
+- **Owner's next action:** export 4 PDFs from Claude Design (open each file → Share → More formats and apps → PDF → "Just download now" → "Print or save as PDF" → Destination "Save as PDF" → Save) and send them + `docs/PROJECT_SUMMARY_FOR_REVIEW.txt` + the follow-up prompt to ChatGPT. Claude must NOT drive Chrome's print dialog (freezes the extension). If PDFs come out as one tiny long page, offer to build page-per-screen PDFs locally.
+- **Then (Claude):** read ChatGPT review #2, summarise in plain bullets, do our own competitor comparison, merge into one verdict + fix list, update UI_BLUEPRINT / Claude Design screens (design changes + missing states), get owner approval → P01-05.
+- Rule learned: merge PRs only after CI passes (PR #121 merged on a flaky failure; fixed in PR #122).
+
 ## How to work with this owner (also in memory)
 - Plain language, bullets/tables, direct answers, costs in PKR.
 - Stand-out = **more agentic** than competitors; never copy competitor screens/workflows.

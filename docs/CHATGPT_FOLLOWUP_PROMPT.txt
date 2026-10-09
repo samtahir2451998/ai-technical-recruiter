@@ -1,0 +1,25 @@
+Thanks for the review. Before I act on it, I need a second, deeper pass, because your first review said the design PDF was a single compressed page you could not read. I'm now attaching the screens properly as 4 full-resolution PDFs (one per design file):
+1. Version 2 core screens (2a-2j)
+2. V3A Candidate and sign-in (A1-A12)
+3. V3B Recruiter and evaluator (B1-B11)
+4. V3C Admin and platform (C1-C6)
+Please re-read PROJECT_SUMMARY_FOR_REVIEW.txt as well. Review BOTH the project (product, agents, rules, pricing, roles, tech) AND every screen.
+
+RULES FOR THIS PASS
+- Base every screen comment on what you can actually read in the PDFs. If a screen is unreadable or missing, say "not readable" - do not guess.
+- Before listing something as "missing", check whether it already exists in the screens or the summary. Several items in your first review already exist in the plan, for example: Integrity Agent can never fail or reject a candidate; camera "No" is allowed and the test continues; consent record stored with notice version and time; free retake on our platform failure; guest reviewer sees one candidate with the AI suggestion hidden; blind second opinion; disagreements screen; candidate privacy page with deletion and transcript correction; audit log; break-glass with two-person approval; "Hold" verdict option; NOT ASSESSED state. Mark each of your earlier "missing" items as: EXISTS (cite screen ID) / PARTIAL / TRULY MISSING.
+- Be specific and critical. Cite screen IDs (e.g. 2c, A7, B3, C6) for every finding.
+
+PLEASE ANSWER IN THIS STRUCTURE
+1. Agentic capability matrix: for each agent (Interview, Coding/Arena, Integrity, Hiring Assistant, Blueprint, Reminder), what it initiates, decides, executes, verifies, retries, escalates and logs - and how that compares with HackerRank Chakra, CodeSignal AI Interviewer and CoderPad. Then a clear yes/no: is this product MORE agentic than Chakra? If not yet, list the exact agent capabilities that would make it so.
+2. Screen-by-screen review (all 38 + paused state): one row per screen with: what works, what is confusing, visual inconsistency, missing state, and a concrete fix.
+3. Originality check now that screens are readable: anything too close to a specific competitor screen (name the competitor screen), or confirm none.
+4. Re-check of your first review's "missing screens/states": EXISTS / PARTIAL / TRULY MISSING table.
+5. Project-level review (not screens): product positioning, agent design, scoring/evidence model, pricing (credits charged at assessment start, no refund on quit, free retake on our failure; seats 5/20/50 included, extra $8.99/month; evaluators free; plans $149/$599/$1,499 per month billed yearly), roles/self-serve workspaces, tech stack and hosting plan, go-to-market risk. Strengths, weaknesses, and what to change.
+6. Legal/fairness/privacy: re-assess with the screens visible. Which risks are already mitigated in the design (cite screen), which remain.
+7. UPDATED verdict: new score out of 10 (current) and potential score, the change versus your first review (7.3 current / 8.2 potential), and why it changed or did not.
+8. UPDATED competitor rating table (scores out of 5) with these columns: Agentic workflow, Evidence & explainability, Candidate-supervised AI coding, Human decision governance, Integrity & privacy, Candidate experience, Recruiter/evaluator UX, Pricing value, Overall. Rows: AI Technical Recruiter (planned), HackerRank Chakra, CodeSignal, CoderPad, HackerEarth, Testlify, Coderbyte, Karat, Woven. Add a final column "Confidence in this score" (high/medium/low) for each row.
+9. Updated top 10 improvements in priority order, each with screen ID(s), the exact change, and expected impact.
+10. A short "what would make this a 9/10 product" list.
+
+Please also produce the result as a downloadable PDF report with the same sections.
