@@ -51,6 +51,11 @@ Total: 38 pilot screens + 1 state. Briefs: `docs/CLAUDE_DESIGN_V2_BRIEF.md`, `do
 - PR #124 merged. Its backend CI job failed only because Docker Hub timed out pulling `postgres:18` (infrastructure, no test ran); re-run pending. Consider pulling postgres from a mirror (e.g. public.ecr.aws) if it repeats.
 - **Next:** P01-05 frontend — needs owner OK to install frontend packages (licence check per package first).
 
+## Update 2026-10-10 (night): P01-05 frontend scaffold
+- Owner OK'd frontend package installs. `src/frontend`: React 19.3 / Vite 8.3 / TS 7.0 / Tailwind 4.3 / React Router 8.4, design tokens, shells, locked portal routes, landing page hero. 12 Vitest tests, build + bundle secret check pass locally. Licences recorded (all open source; npm audit 0).
+- CI: postgres now pulled from ECR Public mirror (PR #126); new `frontend` job.
+- **Next:** Phase 2 (sign-in, memberships, permissions) — this unlocks the portal shells.
+
 ## How to work with this owner (also in memory)
 - Plain language, bullets/tables, direct answers, costs in PKR.
 - Stand-out = **more agentic** than competitors; never copy competitor screens/workflows.

@@ -1,0 +1,83 @@
+import { Navigate, Route, Routes, useParams } from 'react-router';
+import { RequirePortal } from '../auth/session';
+import { CandidateLayout } from '../components/layout/CandidateLayout';
+import { PublicLayout } from '../components/layout/PublicLayout';
+import { StaffLayout } from '../components/layout/StaffLayout';
+import { Landing } from '../pages/Landing';
+import { ComingSoon, Denied, NotFound, PortalPlaceholder, SignIn } from '../pages/Simple';
+import { staffNav, type PortalId } from './portals';
+
+type StaffPortal = Exclude<PortalId, 'candidate' | 'platform'>;
+
+const roleLabel: Record<Exclude<PortalId, 'candidate'>, string> = {
+  recruiter: 'Recruiter',
+  evaluator: 'Evaluator',
+  admin: 'Owner',
+  platform: 'Platform admin',
+};
+
+const buildPhase: Record<PortalId, string> = {
+  recruiter: 'Phase 8',
+  evaluator: 'Phase 7',
+  admin: 'Phase 2',
+  platform: 'Phase 10',
+  candidate: 'Phase 4',
+};
+
+function PageFromParam({ portal }: { portal: PortalId }) {
+  const { page = '' } = useParams();
+  const title = page.replace(/-/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+  return <PortalPlaceholder title={title} phase={buildPhase[portal]} />;
+}
+
+function TenantPortal({ portal }: { portal: StaffPortal }) {
+  const { tenantId = '' } = useParams();
+  const base = `/org/${encodeURIComponent(tenantId)}/${portal}`;
+  return (
+    <RequirePortal portal={portal} tenantId={tenantId}>
+      <StaffLayout base={base} groups={staffNav[portal]} roleLabel={roleLabel[portal]} />
+    </RequirePortal>
+  );
+}
+
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route element={<PublicLayout />}>
+        <Route index element={<Landing />} />
+        <Route path="how-our-ai-works" element={<ComingSoon title="How our AI works" />} />
+        <Route path="for-candidates" element={<ComingSoon title="Before your assessment" />} />
+        <Route path="security" element={<ComingSoon title="Security and privacy" />} />
+        <Route path="request-pilot" element={<ComingSoon title="Request a pilot" />} />
+        <Route path="legal" element={<ComingSoon title="Legal (draft, needs legal review)" />} />
+        <Route path="sign-in" element={<SignIn />} />
+        <Route path="denied" element={<Denied />} />
+        <Route path="*" element={<NotFound />} />
+      </Route>
+
+      <Route path="candidate" element={<RequirePortal portal="candidate"><CandidateLayout /></RequirePortal>}>
+        <Route index element={<Navigate to="invitations" replace />} />
+        <Route path=":page" element={<PageFromParam portal="candidate" />} />
+      </Route>
+
+      {(['recruiter', 'evaluator', 'admin'] as const).map((portal) => (
+        <Route key={portal} path={`org/:tenantId/${portal}`} element={<TenantPortal portal={portal} />}>
+          <Route index element={<Navigate to={staffNav[portal][0]!.items[0]!.path} replace />} />
+          <Route path=":page" element={<PageFromParam portal={portal} />} />
+        </Route>
+      ))}
+
+      <Route
+        path="platform"
+        element={
+          <RequirePortal portal="platform">
+            <StaffLayout base="/platform" groups={staffNav.platform} roleLabel={roleLabel.platform} />
+          </RequirePortal>
+        }
+      >
+        <Route index element={<Navigate to="companies" replace />} />
+        <Route path=":page" element={<PageFromParam portal="platform" />} />
+      </Route>
+    </Routes>
+  );
+}
