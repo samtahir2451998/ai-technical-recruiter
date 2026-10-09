@@ -53,6 +53,25 @@
   @keyframes gradient-spin {
     to { --ai-angle: 360deg; }
   }
+  @keyframes marquee {
+    to { transform: translateX(-50%); }
+  }
+  @keyframes float {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(30px, -24px) scale(1.08); }
+  }
+  @keyframes draw-x {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+  @keyframes pop {
+    0% { transform: scale(0.6); opacity: 0; }
+    70% { transform: scale(1.08); opacity: 1; }
+    100% { transform: scale(1); }
+  }
+  @keyframes shimmer {
+    to { background-position: -200% 0; }
+  }
 }
 
 /* Dark-mode tokens (defined now; screens opt in later). */
@@ -94,6 +113,34 @@
   .stagger > *:nth-child(4) { animation-delay: 120ms; }
   .stagger > *:nth-child(5) { animation-delay: 160ms; }
   .stagger > *:nth-child(n + 6) { animation-delay: 200ms; }
+
+  /* Scroll reveal: children fade up in a stagger once the block is in view. */
+  .reveal > * { opacity: 0; transform: translateY(16px); }
+  .reveal.is-in > * { animation: fade-up 500ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .reveal.is-in > *:nth-child(2) { animation-delay: 90ms; }
+  .reveal.is-in > *:nth-child(3) { animation-delay: 180ms; }
+  .reveal.is-in > *:nth-child(4) { animation-delay: 270ms; }
+  .reveal.is-in > *:nth-child(n + 5) { animation-delay: 360ms; }
+
+  .marquee { mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+  .marquee-track { animation: marquee 40s linear infinite; }
+
+  .blob { position: absolute; border-radius: 9999px; filter: blur(60px); opacity: 0.55; animation: float 14s ease-in-out infinite; }
+
+  /* "How it works" connector draws left to right; step badges pop in. */
+  .reveal.is-in .draw-x { transform-origin: left; animation: draw-x 900ms 200ms ease-out both; }
+  .reveal .draw-x { transform: scaleX(0); }
+  .reveal.is-in .pop { animation: pop 450ms ease-out both; }
+
+  /* Gradient text shimmer for the hero highlight. */
+  .text-shimmer {
+    background: linear-gradient(90deg, var(--color-primary), var(--color-aqua), var(--color-violet), var(--color-primary));
+    background-size: 200% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: shimmer 6s linear infinite;
+  }
 }
 
 /* Every animation switches off for people who ask for less motion. */
@@ -103,4 +150,7 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+  .reveal > * { opacity: 1; transform: none; }
+  .reveal .draw-x { transform: none; }
+  .marquee-track { animation: none; }
 }
