@@ -1,0 +1,11 @@
+flowchart LR
+ Browser[Candidate / Recruiter / Admin Browser] --> CF[Cloudflare Workers Static Assets: React SPA]
+ CF -.HTTPS API calls.-> Edge[Public API reverse proxy / WAF / rate limits]
+ Edge --> API[ASP.NET Core 10 API + SignalR]
+ API --> DB[(Private PostgreSQL)]
+ API --> AI[Private FastAPI + Local LLM and STT/TTS]
+ API --> Store[(Encrypted Artifact Store)]
+ API --> Q[Queue / Outbox]
+ Q --> Exec[Isolated non-root assessment workers]
+ Exec --> Store
+ Exec --> Q

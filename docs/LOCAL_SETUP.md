@@ -1,0 +1,33 @@
+# Development setup — commands are examples, not executed
+
+Prerequisites: Git, .NET SDK approved LTS, PostgreSQL (version pinned at P00; local via approved container or installer), pgAdmin, Python 3.10 (already installed; owner decision 2026-10-09 to reuse it — note 3.10 reaches end of security support around Oct 2026, revisit before production), Node (if frontend tooling chosen), Docker Engine for approved local infrastructure, Claude Code, hardware capable of chosen model. All version pinning must be reviewed at P00.
+
+```powershell
+# From the NEW project repository root on Windows PowerShell
+claude
+# Inside Claude Code paste START_HERE.md trigger or invoke /project:start
+```
+
+After human approval at P01, expected implementation commands will be along these lines (actual paths may differ):
+
+```powershell
+dotnet restore
+dotnet build --no-restore
+dotnet test --no-build
+python -m pytest
+```
+
+**Local LLM:** installer, model and model checkpoint downloads only after checkpoint license and hardware gate approval. Ollama endpoint should bind loopback/private network; no public unauthenticated inference port. Real voice and agentic coding require capacity benchmarks.
+
+**Secrets:** provide `.env.example` with placeholders only once modules are scaffolded; never commit connection strings, tokens, candidate media or model auth data. Create the PostgreSQL database and an application role with least privilege (no superuser for the app); pgAdmin is a management UI, not the data engine.
+
+
+## Binding stack decision (2026-10-08; database amended to PostgreSQL 2026-10-09)
+- Frontend: React + TypeScript + Vite single-page application, deployed as static assets on Cloudflare Workers Static Assets. Frontend code is untrusted; access business data only via versioned ASP.NET Core APIs.
+- Frontend components: Tailwind CSS, shadcn/ui and Radix UI; React Router, TanStack Query/Table, React Hook Form + Zod, Monaco; Vitest and Playwright. Validate exact versions and commercial licenses before installing.
+- Backend: ASP.NET Core **10 LTS Web API**, modular monolith; EF Core with Npgsql (PostgreSQL), ASP.NET Core Identity / OpenIddict subject to design review; SignalR for application events. No NestJS and no separate Next.js server.
+- Data: **PostgreSQL** (open source, PostgreSQL License) with pgAdmin for management — owner decision 2026-10-09, supersedes SQL Server. Pin and license-check exact versions; production hosting (managed vs self-hosted) to be decided.
+- AI: Python FastAPI, locally hosted commercially permitted Qwen-family model (e.g. Qwen3-8B), Ollama during development; STT/TTS local. Model checkpoints and voices require individual license checks.
+- Deploy: Cloudflare **frontend only**. Host ASP.NET API, SignalR, PostgreSQL and local AI separately, behind secure HTTPS endpoints and appropriate network restrictions. Configure specific origins, credential policies, secure tokens/session strategy, WebSocket upgrades, CSP and environment-specific API URLs. Do not expose database, model inference, or internal workers publicly.
+- Use Cloudflare Git integration/CI for frontend preview and release, explicit approval for real deployment, and safe SPA route fallback; no secrets embedded in Vite client bundles.
+- Keep all five role-based portals in the React SPA. Phase 0 competitor website links and owner-approved original UI remain mandatory before ANY frontend design/coding.

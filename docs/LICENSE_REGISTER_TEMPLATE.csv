@@ -1,0 +1,7 @@
+component,version,source_url,code_license,model_or_asset_license,commercial_use_review,owner,review_date,notes
+PostgreSQL,TO_PIN,https://www.postgresql.org,PostgreSQL License (TO_VERIFY),NA,PENDING,Architecture,,replaces SQL Server per owner decision 2026-10-09
+Npgsql EF Core provider,TO_PIN,https://github.com/npgsql/efcore.pg,TO_VERIFY,NA,PENDING,Backend,,EF Core PostgreSQL provider
+pgAdmin,TO_PIN,https://www.pgadmin.org,TO_VERIFY,NA,PENDING,Architecture,,management utility only
+Ollama,TO_PIN,https://github.com/ollama/ollama,MIT,NA,PENDING,AI,,verify release and transitive components
+Qwen checkpoint,TO_PIN,TO_VERIFY,NA,TO_VERIFY,PENDING,AI,,verify exact model card/checkpoint
+TTS engine and voice,TO_PIN,TO_VERIFY,TO_VERIFY,TO_VERIFY,PENDING,AI,,voice license may differ

@@ -1,0 +1,30 @@
+sequenceDiagram
+ actor Candidate
+ participant UI as React SPA Portal
+ participant API as ASP.NET API
+ participant DB as PostgreSQL
+ participant AI as FastAPI Local AI
+ participant Worker as Sandbox Worker
+ participant Reviewer
+ Candidate->>UI: Accept invitation + disclosures
+ UI->>API: Create/Resume session
+ API->>DB: Persist consent and session state
+ API-->>UI: Stage 1
+ Candidate->>UI: Introduction (voice or text)
+ UI->>API: Save answer
+ API->>AI: Generate bounded follow-up via local LLM
+ AI-->>API: Schema-validated question + model trace
+ API->>DB: Persist turn and references
+ API-->>UI: Stage 2 task
+ Candidate->>UI: Submit code / agent actions
+ UI->>API: Submit signed artifact ref
+ API->>Worker: Queue isolated execution
+ Worker-->>API: Deterministic tests + evidence hashes
+ API->>DB: Save results / evidence
+ API-->>UI: Stage 3 adaptive viva
+ Candidate->>UI: Explain submitted solution
+ API->>AI: Follow-up grounded in evidence
+ AI-->>API: Question + cited evidence IDs
+ API->>DB: Persist transcript, scoring proposals
+ Reviewer->>API: Examine evidence and record decision
+ API->>DB: Immutable human review audit

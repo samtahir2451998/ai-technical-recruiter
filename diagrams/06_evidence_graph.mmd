@@ -1,0 +1,12 @@
+flowchart TD
+ TASK[Versioned scenario + job competency] --> RUN[Sandbox tests / runtime results]
+ TASK --> DIFF[Candidate code diff]
+ TASK --> VIVA[Transcript segment]
+ RUN --> HASH[Hashed Evidence Registry]
+ DIFF --> HASH
+ VIVA --> HASH
+ HASH --> RULE[Versioned rubric criterion]
+ RULE --> CHECK[Deterministic validator + AI proposal]
+ CHECK --> HUMAN[Independent human review]
+ HUMAN --> REPORT[Auditable competency report]
+ REPORT --> APPEAL[Candidate correction / appeal]

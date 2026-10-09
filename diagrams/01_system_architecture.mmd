@@ -1,0 +1,19 @@
+%% Frontend hosted as static assets on Cloudflare; backend separately hosted.
+flowchart TD
+ C[Candidate React + Vite Portal] --> API[ASP.NET Core Modular Monolith API]
+ R[Recruiter React + Vite Portal] --> API
+ API --> SQL[(PostgreSQL + EF Core)]
+ API --> OBJ[(Encrypted Evidence Object Store)]
+ API --> Q[Durable Jobs / Outbox]
+ API --> AIG[Python FastAPI AI Gateway]
+ AIG --> LLM[Local LLM: Qwen family via Ollama / llama.cpp]
+ AIG --> STT[Local STT]
+ AIG --> TTS[Local TTS]
+ Q --> S[Isolated Sandbox Worker Pool]
+ S --> OBJ
+ S --> Q
+ API --> REV[Evidence + Rubric + Human Review]
+ REV --> SQL
+ API --> OBS[OpenTelemetry + Metrics]
+ AIG --> OBS
+ S --> OBS

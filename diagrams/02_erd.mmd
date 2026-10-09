@@ -1,0 +1,53 @@
+erDiagram
+ TENANT ||--o{ USER_MEMBERSHIP : contains
+ APP_USER ||--o{ USER_MEMBERSHIP : joins
+ TENANT ||--o{ JOB : owns
+ JOB ||--o{ INVITATION : issues
+ CANDIDATE ||--o{ INVITATION : receives
+ INVITATION ||--o| ASSESSMENT_SESSION : starts
+ ROLE_TEMPLATE ||--o{ JOB : configures
+ ROLE_TEMPLATE ||--o{ ROLE_COMPETENCY : defines
+ COMPETENCY ||--o{ ROLE_COMPETENCY : referenced
+ ASSESSMENT_SESSION ||--o{ INTERVIEW_TURN : includes
+ ASSESSMENT_SESSION ||--o{ STAGE_ATTEMPT : progresses
+ SCENARIO ||--o{ SCENARIO_VERSION : versions
+ SCENARIO_VERSION ||--o{ STAGE_ATTEMPT : assigned
+ STAGE_ATTEMPT ||--o{ EXECUTION : runs
+ EXECUTION ||--o{ EXECUTION_TEST : yields
+ ASSESSMENT_SESSION ||--o{ EVIDENCE : produces
+ EVIDENCE ||--o{ EVIDENCE_LINK : supports
+ COMPETENCY_SCORE ||--o{ EVIDENCE_LINK : references
+ ASSESSMENT_SESSION ||--o{ COMPETENCY_SCORE : evaluated
+ RUBRIC_VERSION ||--o{ COMPETENCY_SCORE : governs
+ COMPETENCY ||--o{ COMPETENCY_SCORE : measures
+ ASSESSMENT_SESSION ||--o{ REVIEW_DECISION : reviewed
+ TENANT ||--o{ CONSENT_RECORD : records
+ TENANT ||--o{ AUDIT_EVENT : audits
+ TENANT ||--o{ OUTBOX_EVENT : dispatches
+ ASSESSMENT_SESSION ||--o{ MODEL_INVOCATION : tracks
+
+ TENANT { uuid TenantId PK string Name }
+ APP_USER { uuid UserId PK string Email }
+ USER_MEMBERSHIP { uuid MembershipId PK uuid TenantId FK uuid UserId FK string Role }
+ JOB { uuid JobId PK uuid TenantId FK uuid RoleTemplateId FK string Title }
+ CANDIDATE { uuid CandidateId PK string Email }
+ INVITATION { uuid InvitationId PK uuid JobId FK uuid CandidateId FK string TokenHash }
+ ASSESSMENT_SESSION { uuid SessionId PK uuid InvitationId FK string State string Stage }
+ SCENARIO { uuid ScenarioId PK string Slug }
+ SCENARIO_VERSION { uuid ScenarioVersionId PK uuid ScenarioId FK string ContentHash }
+ STAGE_ATTEMPT { uuid AttemptId PK uuid SessionId FK uuid ScenarioVersionId FK }
+ EXECUTION { uuid ExecutionId PK uuid AttemptId FK string Status }
+ EXECUTION_TEST { uuid TestId PK uuid ExecutionId FK bool Passed }
+ INTERVIEW_TURN { uuid TurnId PK uuid SessionId FK string TranscriptRef }
+ EVIDENCE { uuid EvidenceId PK uuid SessionId FK string SHA256 }
+ EVIDENCE_LINK { uuid LinkId PK uuid EvidenceId FK uuid ScoreId FK }
+ COMPETENCY { uuid CompetencyId PK string Code }
+ ROLE_TEMPLATE { uuid RoleTemplateId PK string Name }
+ ROLE_COMPETENCY { uuid RoleCompetencyId PK uuid CompetencyId FK }
+ RUBRIC_VERSION { uuid RubricVersionId PK int Version }
+ COMPETENCY_SCORE { uuid ScoreId PK uuid SessionId FK uuid RubricVersionId FK }
+ REVIEW_DECISION { uuid ReviewDecisionId PK uuid SessionId FK string Decision }
+ CONSENT_RECORD { uuid ConsentId PK uuid TenantId FK string NoticeVersion }
+ AUDIT_EVENT { uuid AuditEventId PK uuid TenantId FK string EventType }
+ OUTBOX_EVENT { uuid OutboxId PK uuid TenantId FK string EventType }
+ MODEL_INVOCATION { uuid InvocationId PK uuid SessionId FK string ModelDigest }

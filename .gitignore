@@ -1,0 +1,41 @@
+# Secrets and local config — never commit
+.env
+.env.*
+!.env.example
+*.pfx
+*.pem
+*.key
+appsettings.*.local.json
+
+# .NET
+bin/
+obj/
+.vs/
+*.user
+TestResults/
+
+# Node / frontend
+node_modules/
+dist/
+.vite/
+coverage/
+playwright-report/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Model weights, media and candidate data — never commit
+*.gguf
+*.safetensors
+models/
+media/
+candidate-data/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/

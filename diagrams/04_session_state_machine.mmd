@@ -1,0 +1,20 @@
+stateDiagram-v2
+ [*] --> Invited
+ Invited --> Onboarding : token validated
+ Onboarding --> Stage1 : notice/consent validated
+ Stage1 --> Stage2 : introduction complete
+ Stage2 --> Stage3 : verified submission/timeout
+ Stage3 --> AwaitingReview : technical viva complete
+ AwaitingReview --> Reviewed : human decision
+ Reviewed --> Archived : retention process
+ Invited --> Expired : invite deadline
+ Onboarding --> Withdrawn : candidate withdraws
+ Stage1 --> Paused : disconnect/accessibility pause
+ Stage2 --> Paused : infrastructure interruption
+ Stage3 --> Paused : LLM/STT failure
+ Paused --> Stage1 : resume to Stage1
+ Paused --> Stage2 : resume to Stage2
+ Paused --> Stage3 : resume to Stage3
+ Paused --> Withdrawn : withdrawal
+ AwaitingReview --> Inconclusive : insufficient evidence
+ Inconclusive --> Reviewed : human confirmation
