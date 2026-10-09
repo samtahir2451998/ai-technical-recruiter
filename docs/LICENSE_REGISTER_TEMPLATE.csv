@@ -1,11 +1,44 @@
 component,version,source_url,code_license,model_or_asset_license,commercial_use_review,owner,review_date,notes
-PostgreSQL,18.6-5 (EDB installer via winget),https://www.postgresql.org,PostgreSQL License (TO_VERIFY),NA,PENDING,Architecture,,replaces SQL Server per owner decision 2026-10-09
-Npgsql EF Core provider,TO_PIN,https://github.com/npgsql/efcore.pg,TO_VERIFY,NA,PENDING,Backend,,EF Core PostgreSQL provider
-pgAdmin,TO_PIN,https://www.pgadmin.org,TO_VERIFY,NA,PENDING,Architecture,,management utility only
-Ollama,TO_PIN,https://github.com/ollama/ollama,MIT,NA,PENDING,AI,,verify release and transitive components
-Qwen3.5-4B (via Ollama tag qwen3.5:4b),ollama digest recorded after pull,https://huggingface.co/Qwen/Qwen3.5-4B,NA,Apache-2.0 (HF API cardData license + tag; license_link /blob/main/LICENSE),APPROVED_DEV_ONLY,AI,2026-10-09,owner approved download 2026-10-09; Ollama build is a quantized redistribution - confirm license file shipped with the Ollama model matches
-Git for Windows,2.55.0.5,https://gitforwindows.org/,GPL-2.0 (winget manifest),NA,DEV_TOOL,Architecture,2026-10-09,developer tool only; not distributed with product
-.NET SDK,10.0.401,https://dotnet.microsoft.com,MIT (winget manifest),NA,PENDING,Backend,2026-10-09,verify runtime redistribution terms in P00-03
-Node.js,24.20.0 LTS,https://nodejs.org,MIT (winget manifest),NA,DEV_TOOL,Frontend,2026-10-09,build tool
-Ollama,0.40.1,https://github.com/ollama/ollama,MIT (winget manifest),NA,PENDING,AI,2026-10-09,dev inference runtime
-TTS engine and voice,TO_PIN,TO_VERIFY,TO_VERIFY,TO_VERIFY,PENDING,AI,,voice license may differ
+ASP.NET Core / SignalR,10.0.12 (latest release seen),https://github.com/dotnet/aspnetcore,MIT,NA,OK,Backend,2026-10-09,GitHub API license=MIT
+.NET SDK,10.0.401 installed,https://dotnet.microsoft.com,MIT (winget manifest),NA,OK,Backend,2026-10-09,installed locally
+EF Core,10.0.12,https://github.com/dotnet/efcore,MIT,NA,OK,Backend,2026-10-09,
+Npgsql + EF Core provider,10.0.3,https://github.com/npgsql/efcore.pg,PostgreSQL License,NA,OK,Backend,2026-10-09,
+OpenIddict,7.7.1,https://github.com/openiddict/openiddict-core,Apache-2.0,NA,OK (design review pending),Backend,2026-10-09,auth choice subject to P02 design review
+PostgreSQL,18.6-5 installed,https://www.postgresql.org,PostgreSQL License (LICENSE file read),NA,OK,Architecture,2026-10-09,localhost only on dev laptop
+pgAdmin 4,bundled with installer,https://github.com/pgadmin-org/pgadmin4,PostgreSQL License (LICENSE file read),NA,OK,Architecture,2026-10-09,management tool only
+React,19.3.0,https://github.com/facebook/react,MIT,NA,OK,Frontend,2026-10-09,
+Vite,8.3.4,https://github.com/vitejs/vite,MIT,NA,OK,Frontend,2026-10-09,
+TypeScript,7.0.2,https://github.com/microsoft/TypeScript,Apache-2.0,NA,OK,Frontend,2026-10-09,
+Tailwind CSS,4.3.3,https://github.com/tailwindlabs/tailwindcss,MIT,NA,OK,Frontend,2026-10-09,
+shadcn/ui,4.21.4 (CLI),https://github.com/shadcn-ui/ui,MIT,NA,OK,Frontend,2026-10-09,components copied into repo keep MIT notice
+Radix UI primitives,latest npm at install,https://github.com/radix-ui/primitives,MIT,NA,OK,Frontend,2026-10-09,pin exact npm version at P01-05
+React Router,8.4.0,https://github.com/remix-run/react-router,MIT,NA,OK,Frontend,2026-10-09,
+TanStack Query / Table,pin at install,https://github.com/TanStack/query,MIT,NA,OK,Frontend,2026-10-09,TanStack/table also MIT
+React Hook Form,7.89.0,https://github.com/react-hook-form/react-hook-form,MIT,NA,OK,Frontend,2026-10-09,
+Zod,4.6.5,https://github.com/colinhacks/zod,MIT,NA,OK,Frontend,2026-10-09,
+Monaco Editor,0.57.0,https://github.com/microsoft/monaco-editor,MIT,NA,OK,Frontend,2026-10-09,
+Vitest,5.0.3,https://github.com/vitest-dev/vitest,MIT,NA,OK,QA,2026-10-09,
+Playwright,1.64.0,https://github.com/microsoft/playwright,Apache-2.0,NA,OK,QA,2026-10-09,browser binaries have own terms - review at install
+xUnit,v3 4.0.1,https://github.com/xunit/xunit,Apache-2.0 (LICENSE file read),NA,OK,QA,2026-10-09,
+pytest,9.1.1,https://github.com/pytest-dev/pytest,MIT,NA,OK,QA,2026-10-09,
+Python,3.10.11 installed,https://github.com/python/cpython,PSF License (LICENSE file read),NA,OK,AI,2026-10-09,3.10 near end of security support - upgrade before production
+FastAPI,0.143.0,https://github.com/fastapi/fastapi,MIT,NA,OK,AI,2026-10-09,
+Uvicorn,0.54.0,https://github.com/encode/uvicorn,BSD-3-Clause,NA,OK,AI,2026-10-09,
+Pydantic,2.14.0,https://github.com/pydantic/pydantic,MIT,NA,OK,AI,2026-10-09,
+Ollama,0.40.1 installed (0.40.2 latest),https://github.com/ollama/ollama,MIT,NA,OK,AI,2026-10-09,dev runtime; bound to 127.0.0.1
+Qwen3.5-4B (Ollama qwen3.5:4b),Ollama ID d8b0f5e9760c,https://huggingface.co/Qwen/Qwen3.5-4B,NA,Apache-2.0 (HF API + license file shipped in Ollama model),APPROVED_DEV,AI,2026-10-09,production model decided after P03-09
+faster-whisper,1.2.1,https://github.com/SYSTRAN/faster-whisper,MIT,model weights: verify per checkpoint,PENDING,AI,2026-10-09,STT candidate
+whisper.cpp,1.9.5,https://github.com/ggml-org/whisper.cpp,MIT,model weights: verify per checkpoint,PENDING,AI,2026-10-09,STT candidate
+OpenAI Whisper (reference),v20250625,https://github.com/openai/whisper,MIT,weights: verify,PENDING,AI,2026-10-09,reference only
+Piper TTS (rhasspy),2023.11.14-2,https://github.com/rhasspy/piper,MIT,EACH VOICE HAS ITS OWN LICENSE,BLOCKED,AI,2026-10-09,repo ARCHIVED; successor project license must be checked (may be GPL); TTS choice open (D05)
+Docker Engine (moby),29.9.0,https://github.com/moby/moby,Apache-2.0,NA,OK,Sandbox,2026-10-09,use Engine in WSL2 (free); Docker Desktop NOT used
+gVisor,release-20261005.0,https://github.com/google/gvisor,Apache-2.0,NA,OK (candidate),Sandbox,2026-10-09,isolation option for ADR-0005
+OpenTelemetry .NET,core-1.19.1,https://github.com/open-telemetry/opentelemetry-dotnet,Apache-2.0,NA,OK,Ops,2026-10-09,
+Prometheus,3.15.0,https://github.com/prometheus/prometheus,Apache-2.0,NA,OK,Ops,2026-10-09,
+Grafana,13.2.3,https://github.com/grafana/grafana,AGPL-3.0,NA,CAUTION,Ops,2026-10-09,AGPL: OK for unmodified internal dashboards; do NOT modify or offer to customers without legal review
+MinIO,RELEASE.2025-10-15,https://github.com/minio/minio,AGPL-3.0,NA,AVOID,Ops,2026-10-09,AGPL risk for object storage - prefer SeaweedFS (D09)
+SeaweedFS,4.48,https://github.com/seaweedfs/seaweedfs,Apache-2.0,NA,OK (preferred for D09),Ops,2026-10-09,object storage candidate
+Git for Windows,2.55.0.5 installed,https://gitforwindows.org/,GPL-2.0 (LICENSE file read),NA,DEV_TOOL,Architecture,2026-10-09,not distributed with product
+GitHub CLI,2.102.0 installed,https://github.com/cli/cli,MIT,NA,DEV_TOOL,Architecture,2026-10-09,
+Node.js,24.20.0 installed,https://github.com/nodejs/node,MIT (LICENSE file read; bundles third-party notices),NA,OK,Frontend,2026-10-09,build tool
+TTS engine and voice,TBD,TO_VERIFY,TO_VERIFY,TO_VERIFY,PENDING,AI,,voice license may differ from engine (D05)
