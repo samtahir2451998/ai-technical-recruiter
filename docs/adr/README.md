@@ -13,5 +13,6 @@
 | [ADR-0009](ADR-0009-self-serve-workspaces.md) | Self-serve workspaces (tenant per sign-up) | Accepted (D21); D22 Proposed; D23 post-pilot |
 | [ADR-0010](ADR-0010-design-originality.md) | Claude Design workflow and originality rule | Accepted (owner decisions 2026-10-09, D25, D27) |
 | [ADR-0011](ADR-0011-hosting.md) | Hosting: Cloudflare frontend, Railway backend and database | Proposed (owner intent 2026-10-09; not binding yet) |
+| [ADR-0012](ADR-0012-authentication-sessions.md) | Authentication, sessions and API protection (ASP.NET Core Identity, email codes, cookie, RLS, audit) | Accepted (owner 2026-10-10) |
 
 New ADRs: copy the structure (Status, Date, Decision owner, Related, Context, Decision, Consequences). Superseded ADRs stay, marked Superseded.

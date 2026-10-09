@@ -1,5 +1,6 @@
-import { NavLink, Outlet } from 'react-router';
-import { Search } from 'lucide-react';
+import { NavLink, Outlet, useNavigate } from 'react-router';
+import { LogOut, Search } from 'lucide-react';
+import { useSessionState } from '../../auth/session';
 import { cn } from '../../lib/cn';
 import type { NavGroup } from '../../app/portals';
 import { Logo } from './Logo';
@@ -9,6 +10,27 @@ export interface StaffLayoutProps {
   base: string;
   groups: NavGroup[];
   roleLabel: string;
+}
+
+function UserMenu() {
+  const { session, signOut } = useSessionState();
+  const navigate = useNavigate();
+  if (!session) return null;
+  const label = session.displayName ?? session.email ?? '';
+  return (
+    <div className="flex items-center gap-3">
+      <span className="grid size-9 place-items-center rounded-full bg-gradient-to-br from-primary to-aqua text-xs font-bold text-white" title={label}>
+        {label.slice(0, 2).toUpperCase()}
+      </span>
+      <button
+        type="button"
+        onClick={() => void signOut().then(() => navigate('/sign-in'))}
+        className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-ink-muted hover:bg-page hover:text-ink"
+      >
+        <LogOut size={16} aria-hidden /> Sign out
+      </button>
+    </div>
+  );
 }
 
 export function StaffLayout({ base, groups, roleLabel }: StaffLayoutProps) {
@@ -58,6 +80,7 @@ export function StaffLayout({ base, groups, roleLabel }: StaffLayoutProps) {
             <Search size={16} aria-hidden />
             <input className="w-full bg-transparent outline-none" placeholder="Search candidates, jobs" aria-label="Search" />
           </label>
+          <UserMenu />
         </header>
         <main className="flex-1 px-8 py-8">
           <Outlet />

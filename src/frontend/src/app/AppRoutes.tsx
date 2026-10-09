@@ -3,8 +3,11 @@ import { RequirePortal } from '../auth/session';
 import { CandidateLayout } from '../components/layout/CandidateLayout';
 import { PublicLayout } from '../components/layout/PublicLayout';
 import { StaffLayout } from '../components/layout/StaffLayout';
+import { Team } from '../pages/admin/Team';
+import { EmailCodeAuth } from '../pages/auth/EmailCodeAuth';
+import { CreateWorkspace, Welcome } from '../pages/auth/Onboarding';
 import { Landing } from '../pages/Landing';
-import { ComingSoon, Denied, NotFound, PortalPlaceholder, SignIn } from '../pages/Simple';
+import { ComingSoon, Denied, NotFound, PortalPlaceholder } from '../pages/Simple';
 import { staffNav, type PortalId } from './portals';
 
 type StaffPortal = Exclude<PortalId, 'candidate' | 'platform'>;
@@ -50,10 +53,14 @@ export function AppRoutes() {
         <Route path="security" element={<ComingSoon title="Security and privacy" />} />
         <Route path="request-pilot" element={<ComingSoon title="Request a pilot" />} />
         <Route path="legal" element={<ComingSoon title="Legal (draft, needs legal review)" />} />
-        <Route path="sign-in" element={<SignIn />} />
         <Route path="denied" element={<Denied />} />
         <Route path="*" element={<NotFound />} />
       </Route>
+
+      <Route path="sign-in" element={<EmailCodeAuth mode="sign-in" />} />
+      <Route path="sign-up" element={<EmailCodeAuth mode="sign-up" />} />
+      <Route path="welcome" element={<Welcome />} />
+      <Route path="workspace/new" element={<CreateWorkspace />} />
 
       <Route path="candidate" element={<RequirePortal portal="candidate"><CandidateLayout /></RequirePortal>}>
         <Route index element={<Navigate to="invitations" replace />} />
@@ -63,6 +70,7 @@ export function AppRoutes() {
       {(['recruiter', 'evaluator', 'admin'] as const).map((portal) => (
         <Route key={portal} path={`org/:tenantId/${portal}`} element={<TenantPortal portal={portal} />}>
           <Route index element={<Navigate to={staffNav[portal][0]!.items[0]!.path} replace />} />
+          {portal === 'admin' && <Route path="team" element={<Team />} />}
           <Route path=":page" element={<PageFromParam portal={portal} />} />
         </Route>
       ))}

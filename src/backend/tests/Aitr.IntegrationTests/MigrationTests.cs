@@ -25,7 +25,9 @@ public sealed class MigrationTests(PostgresFixture postgres)
             }
         }
 
-        Assert.Equal(["__ef_migrations_history", "app_users", "tenants", "user_memberships"], tables);
+        Assert.Equal(
+            ["__ef_migrations_history", "app_users", "audit_events", "auth_events", "email_codes", "join_requests", "tenants", "user_memberships"],
+            tables);
     }
 
     [Fact]
