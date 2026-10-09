@@ -26,9 +26,9 @@
 | D22 | Guest reviewer links | One-candidate, evaluator-only, expiring (default 7 days), revocable, audited, email OTP; security review required | Before Phase 7/8 |
 | D23 | Agency mode and client report sharing | Multi-workspace membership + expiring audited report links; legal review of data-controller roles | Post-pilot unless owner prioritizes |
 | D24 | Database engine for candidate SQL tasks (sandbox) | App DB is PostgreSQL. Candidate SQL scenarios default to PostgreSQL; if target customers need T-SQL/SQL Server skills, offer SQL Server Express in the isolated sandbox only, with its license recorded | Before P05-05 |
+| D25 | Screen design tool | **Decided 2026-10-09: Claude Design** (claude.ai/design) for screens and design system, built from the approved `docs/UI_BLUEPRINT.md`; owner approves designs before frontend code; sync to code via `/design-sync` started by the owner | Before P01-05 |
 | D26 | Hiring Assistant agent | **Approved by owner 2026-10-09**: drafts evidence-cited Decision Brief with a **suggested verdict** (per D17), feedback and next-step emails; human confirms or overrides with a reason | Before P07/P08 |
 | D27 | Design direction | Owner 2026-10-09: blueprint must be more competitive (UI_BLUEPRINT §15) and fully original (§14); Claude Design approval is the first step before frontend | Before UI approval |
-| D25 | Screen design tool | **Decided 2026-10-09: Claude Design** (claude.ai/design) for screens and design system, built from the approved `docs/UI_BLUEPRINT.md`; owner approves designs before frontend code; sync to code via `/design-sync` started by the owner | Before P01-05 |
 
 ## Decision owners and status (P00-02, 2026-10-09)
 Owner = project owner (samtahir2451998). "Owner + counsel" = needs qualified legal/expert review before real candidate data. ADRs in `docs/adr/`.
@@ -37,7 +37,7 @@ Owner = project owner (samtahir2451998). "Owner + counsel" = needs qualified leg
 |---|---|---|---|
 | D01 Hardware/GPU | Open — P00-07 protocol, P03-09 measurement | Owner (Claude proposes from evidence) | ADR-0004 |
 | D02 DB engine / hosting | Engine decided; hosting open | Owner | ADR-0003, ADR-0011 |
-| D03 Launch markets / geography | **Owner 2026-10-09: global target.** Pilot countries, data regions and per-market legal review still open (EU GDPR + AI Act high-risk hiring, US state/city rules e.g. NYC AEDT/Illinois, UK GDPR, others) | Owner + counsel | — |
+| D03 Launch markets / geography | **Owner 2026-10-09: global target.** Approach approved 2026-10-09: design for global (data region, consent, deletion, audit), pilot in 1–2 countries first with a lawyer's check before real candidates, then add countries one at a time. Pilot countries still to name (EU GDPR + AI Act high-risk hiring, US state/city rules e.g. NYC AEDT/Illinois, UK GDPR, others) | Owner + counsel | — |
 | D04 Qwen checkpoint license | Dev model decided (qwen3.5:4b, Apache-2.0); production open | Owner | ADR-0004 |
 | D05 TTS voice license | Open | Owner | — |
 | D06 Sandbox isolation | Open — needs isolation design review | Owner + security reviewer | ADR-0005 |
