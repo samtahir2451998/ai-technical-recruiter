@@ -37,7 +37,7 @@ Owner = project owner (samtahir2451998). "Owner + counsel" = needs qualified leg
 |---|---|---|---|
 | D01 Hardware/GPU | Open — P00-07 protocol, P03-09 measurement | Owner (Claude proposes from evidence) | ADR-0004 |
 | D02 DB engine / hosting | Engine decided; hosting open | Owner | ADR-0003, ADR-0011 |
-| D03 Launch markets / geography | Open | Owner + counsel | — |
+| D03 Launch markets / geography | **Owner 2026-10-09: global target.** Pilot countries, data regions and per-market legal review still open (EU GDPR + AI Act high-risk hiring, US state/city rules e.g. NYC AEDT/Illinois, UK GDPR, others) | Owner + counsel | — |
 | D04 Qwen checkpoint license | Dev model decided (qwen3.5:4b, Apache-2.0); production open | Owner | ADR-0004 |
 | D05 TTS voice license | Open | Owner | — |
 | D06 Sandbox isolation | Open — needs isolation design review | Owner + security reviewer | ADR-0005 |
