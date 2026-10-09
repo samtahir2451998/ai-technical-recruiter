@@ -278,7 +278,7 @@ Full: Candidate, Recruiter, Evaluator. Minimal: Company Admin (overview, team, p
 | Privacy | Local AI; no candidate-data training; candidate data-rights page | Not observed elsewhere |
 | Accessibility | Captions, typed alternative, camera optional, WCAG 2.2 AA target | Ahead on paper; unverified |
 | Candidate experience | Opt-in feedback, free retake on our failure | Woven-level feedback; retake rule not observed |
-| Pricing fairness | Charge at assessment start (invite/practice free), auto-release on our failure, extra seats $8.99/month (vs $15 Testlify), free evaluators, rollover | Not observed together elsewhere |
+| Pricing fairness | Charge at assessment start (invite/practice free), free retake on our failure (credit kept), extra seats $8.99/month (vs $15 Testlify), free evaluators, rollover | Not observed together elsewhere |
 | Admin & tenancy | Per-tenant roles, break-glass, visible credit ledger | Not publicly comparable |
 | Teamwork (user-to-user) | Free reviewers, one-candidate guest reviewer link, blind second opinion, hand-off tracker, agency mode | Guest link, blind second opinion by customer's own engineers, and agency mode not observed; Owner/Member and domain join are parity |
 | **Where we do NOT stand out** | Content volume (vetted .NET/SQL only), ATS breadth, brand, maturity | Deliberately narrow; behind |
