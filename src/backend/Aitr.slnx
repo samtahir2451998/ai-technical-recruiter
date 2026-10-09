@@ -1,0 +1,25 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Aitr.Api/Aitr.Api.csproj" />
+    <Project Path="src/Aitr.Infrastructure/Aitr.Infrastructure.csproj" />
+    <Project Path="src/Aitr.SharedKernel/Aitr.SharedKernel.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/">
+    <Project Path="src/Modules/Aitr.Modules.AiInterview/Aitr.Modules.AiInterview.csproj" />
+    <Project Path="src/Modules/Aitr.Modules.Assessments/Aitr.Modules.Assessments.csproj" />
+    <Project Path="src/Modules/Aitr.Modules.Audit/Aitr.Modules.Audit.csproj" />
+    <Project Path="src/Modules/Aitr.Modules.Billing/Aitr.Modules.Billing.csproj" />
+    <Project Path="src/Modules/Aitr.Modules.Candidates/Aitr.Modules.Candidates.csproj" />
+    <Project Path="src/Modules/Aitr.Modules.Compliance/Aitr.Modules.Compliance.csproj" />
+    <Project Path="src/Modules/Aitr.Modules.EvidenceScoring/Aitr.Modules.EvidenceScoring.csproj" />
+    <Project Path="src/Modules/Aitr.Modules.Execution/Aitr.Modules.Execution.csproj" />
+    <Project Path="src/Modules/Aitr.Modules.IdentityTenant/Aitr.Modules.IdentityTenant.csproj" />
+    <Project Path="src/Modules/Aitr.Modules.Integrations/Aitr.Modules.Integrations.csproj" />
+    <Project Path="src/Modules/Aitr.Modules.Jobs/Aitr.Modules.Jobs.csproj" />
+    <Project Path="src/Modules/Aitr.Modules.Reviews/Aitr.Modules.Reviews.csproj" />
+    <Project Path="src/Modules/Aitr.Modules.Scenarios/Aitr.Modules.Scenarios.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Aitr.ArchitectureTests/Aitr.ArchitectureTests.csproj" />
+  </Folder>
+</Solution>
