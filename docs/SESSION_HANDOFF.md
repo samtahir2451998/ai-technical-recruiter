@@ -62,6 +62,12 @@ Total: 38 pilot screens + 1 state. Briefs: `docs/CLAUDE_DESIGN_V2_BRIEF.md`, `do
 - Dev: `Auth:CodeHmacKey` in API user secrets; dev emails go to `%TEMP%\aitr-mail` (no real sending); migration applied to aitr_dev. Run API `dotnet run --project src/backend/src/Aitr.Api --launch-profile https`, frontend `npx vite` (proxies /api to https://localhost:7160).
 - **Next:** PR 2 — P02-06 candidate invitation + code, P02-07 onboarding/consent versions, P02-09 cross-tenant/permission suite; then close Phase 2 milestone.
 
+## Update 2026-10-10 (end of day) — resume here
+- PR #129 (Phase 2 PR 1) merged. Local branch **`p02-candidate-access`** (NOT pushed) holds UI fixes from owner feedback: no design step labels, sidebar/top-bar alignment (h-20), workspace badge, shared `Select`, `ActionsMenu` (⋯) on Team rows, owners cannot change/remove themselves (UI + API 409). Tests pass locally (54 backend, 14 frontend). Push together with PR 2 (save CI minutes).
+- **Next:** PR 2 = #24 candidate invitation link + email code, #25 onboarding/consent versions, #27 cross-tenant/permission suite; then close Phase 2 milestone.
+- **Open owner decisions:** (1) super admin "break-glass" with only one platform person: add 2nd approver / solo with reason + 2 h limit + alert / no candidate-data access; (2) build a basic super admin (account + Companies screen) right after Phase 2 instead of Phase 10?; (3) plan prices (D14) and payment provider (check Pakistan-compatible options; Stripe likely not available) — owner may want a PKR profit calculator.
+- Owner Q&A covered today: Owner billing page = customer self-service (plan, seats, credits, history, invoices, payment method).
+
 ## How to work with this owner (also in memory)
 - Plain language, bullets/tables, direct answers, costs in PKR.
 - Stand-out = **more agentic** than competitors; never copy competitor screens/workflows.
