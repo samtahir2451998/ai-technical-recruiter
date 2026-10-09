@@ -1,7 +1,9 @@
 using Aitr.Api.Http;
+using Aitr.Api.Observability;
 using Aitr.Api.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddAitrObservability();
 
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
@@ -9,6 +11,8 @@ builder.Services.AddExceptionHandler<TenantIsolationExceptionHandler>();
 builder.Services.AddAitrPersistence(builder.Configuration);
 
 var app = builder.Build();
+
+app.UseCorrelationId();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
