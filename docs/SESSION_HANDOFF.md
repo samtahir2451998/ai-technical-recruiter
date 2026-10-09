@@ -15,14 +15,14 @@ Start a new Claude Code session in this folder and say: **"Continue from docs/SE
 URL: `https://claude.ai/design/p/40a63580-e367-44d9-9994-1c997c7e658f`
 | File | Screens | Size 1440×900 |
 |---|---|---|
-| AI Technical Recruiter Screens → **Version 2** (2a–2j) | 9 + auto-paused state | ⏳ resize + animations **in progress when session ended — verify** (Version 1 kept below, unchanged) |
+| AI Technical Recruiter Screens → **Version 2** (2a–2j) | 9 + auto-paused state | ✅ all 10 frames 1440×900 + animations (confirmed 2026-10-10; Version 1 kept below, unchanged) |
 | V3A Candidate and sign-in | A1–A12 | ✅ |
 | V3B Recruiter and evaluator | B1–B11 | ✅ |
 | V3C Admin and platform | C1–C6 | ✅ |
 Total: 38 pilot screens + 1 state. Briefs: `docs/CLAUDE_DESIGN_V2_BRIEF.md`, `docs/CLAUDE_DESIGN_V3_BATCHES.md`.
 
 ## Next steps
-1. Check the Version 2 resize finished in Claude Design (ask it: "Text only: are all Version 2 screens 1440 x 900 and saved?").
+1. ✅ Done: all 38 screens + 1 state are 1440×900 with animations (confirmed 2026-10-10).
 2. Owner reviews screens; owner will also get a ChatGPT verdict using `docs/PROJECT_SUMMARY_FOR_REVIEW.txt` plus screenshots/PDF (Claude Design link is private — do NOT enable public sharing without explicit owner OK).
 3. Then compare screens with competitors and give our own verdict (owner request).
 4. Apply feedback → owner approval (`COMPETITOR_REVIEW_APPROVED`) → build P01-05 frontend → Phase 2 (logins, memberships, permissions).
