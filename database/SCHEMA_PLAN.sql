@@ -34,7 +34,7 @@ CREATE TABLE app.outbox_events (outbox_id uuid PRIMARY KEY, tenant_id uuid NOT N
 
 /* PROPOSED 2026-10-09 — commercial packages and role permissions (pending owner decisions D13–D16 in docs/OPEN_DECISIONS.md).
    Model (owner decision 2026-10-09, Option B): one credit is consumed when the candidate starts the real assessment; unlimited staff users;
-   released automatically on platform failure (Release entry). Ledger is append-only; balance = SUM(delta). Prices live in config/catalog, never in the client bundle. */
+   on platform failure no Release entry: the invitation gets a free retake that reuses the same consumed credit (no expiry until a complete attempt finishes). Ledger is append-only; balance = SUM(delta). Prices live in config/catalog, never in the client bundle. */
 CREATE TABLE app.roles (role_code varchar(40) PRIMARY KEY, name varchar(80) NOT NULL, scope varchar(16) NOT NULL /* Platform | Tenant | Candidate */);
 CREATE TABLE app.role_permissions (role_code varchar(40) NOT NULL REFERENCES app.roles(role_code), permission_code varchar(80) NOT NULL, PRIMARY KEY (role_code, permission_code));
 CREATE TABLE app.packages (package_id uuid PRIMARY KEY, code varchar(40) NOT NULL, name varchar(80) NOT NULL, version int NOT NULL, price_monthly_minor int NULL, price_yearly_minor int NULL, currency char(3) NOT NULL DEFAULT 'USD', is_public boolean NOT NULL DEFAULT true, is_active boolean NOT NULL DEFAULT true, CONSTRAINT uq_package_version UNIQUE (code, version));
