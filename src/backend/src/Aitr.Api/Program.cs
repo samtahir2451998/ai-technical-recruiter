@@ -1,6 +1,9 @@
+using Aitr.Api.Persistence;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
+builder.Services.AddAitrPersistence(builder.Configuration);
 
 var app = builder.Build();
 

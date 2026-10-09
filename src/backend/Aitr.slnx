@@ -21,5 +21,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Aitr.ArchitectureTests/Aitr.ArchitectureTests.csproj" />
+    <Project Path="tests/Aitr.IntegrationTests/Aitr.IntegrationTests.csproj" />
   </Folder>
 </Solution>
