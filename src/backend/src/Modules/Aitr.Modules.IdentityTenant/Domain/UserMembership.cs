@@ -1,12 +1,10 @@
+using Aitr.SharedKernel.Tenancy;
+
 namespace Aitr.Modules.IdentityTenant.Domain;
 
-/// <summary>A user's role inside one tenant. Unique per (tenant, user).</summary>
-public sealed class UserMembership
+/// <summary>A user's role inside one tenant. Unique per (tenant, user). Tenant-scoped (P01-04).</summary>
+public sealed class UserMembership : TenantOwnedEntity
 {
-    public Guid Id { get; init; }
-
-    public Guid TenantId { get; init; }
-
     public Guid UserId { get; init; }
 
     public required string Role { get; set; }
