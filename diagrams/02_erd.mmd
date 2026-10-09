@@ -1,4 +1,13 @@
 erDiagram
+ TENANT ||--o{ CANDIDATE : owns
+ TENANT ||--o{ SUBSCRIPTION : buys
+ PACKAGE ||--o{ SUBSCRIPTION : priced_by
+ TENANT ||--o{ CREDIT_LEDGER : accounts
+ ASSESSMENT_SESSION ||--o{ CREDIT_LEDGER : consumes
+ TENANT ||--|| WORKSPACE_SETTINGS : configures
+ TENANT ||--o{ JOIN_REQUEST : receives
+ ASSESSMENT_SESSION ||--o{ SCOPED_ACCESS_LINK : shared_by
+ ASSESSMENT_SESSION ||--o{ REVIEW_REQUEST : second_opinion
  TENANT ||--o{ USER_MEMBERSHIP : contains
  APP_USER ||--o{ USER_MEMBERSHIP : joins
  TENANT ||--o{ JOB : owns
@@ -30,17 +39,17 @@ erDiagram
  APP_USER { uuid UserId PK string Email }
  USER_MEMBERSHIP { uuid MembershipId PK uuid TenantId FK uuid UserId FK string Role }
  JOB { uuid JobId PK uuid TenantId FK uuid RoleTemplateId FK string Title }
- CANDIDATE { uuid CandidateId PK string Email }
- INVITATION { uuid InvitationId PK uuid JobId FK uuid CandidateId FK string TokenHash }
- ASSESSMENT_SESSION { uuid SessionId PK uuid InvitationId FK string State string Stage }
+ CANDIDATE { uuid CandidateId PK uuid TenantId FK string Email }
+ INVITATION { uuid InvitationId PK uuid TenantId FK uuid JobId FK uuid CandidateId FK bytes TokenHash }
+ ASSESSMENT_SESSION { uuid SessionId PK uuid TenantId FK uuid InvitationId FK string State int Stage }
  SCENARIO { uuid ScenarioId PK string Slug }
- SCENARIO_VERSION { uuid ScenarioVersionId PK uuid ScenarioId FK string ContentHash }
+ SCENARIO_VERSION { uuid ScenarioVersionId PK uuid ScenarioId FK string ManifestHash }
  STAGE_ATTEMPT { uuid AttemptId PK uuid SessionId FK uuid ScenarioVersionId FK }
  EXECUTION { uuid ExecutionId PK uuid AttemptId FK string Status }
- EXECUTION_TEST { uuid TestId PK uuid ExecutionId FK bool Passed }
+ EXECUTION_TEST { uuid TestId PK uuid TenantId FK uuid ExecutionId FK bool Passed }
  INTERVIEW_TURN { uuid TurnId PK uuid SessionId FK string TranscriptRef }
- EVIDENCE { uuid EvidenceId PK uuid SessionId FK string SHA256 }
- EVIDENCE_LINK { uuid LinkId PK uuid EvidenceId FK uuid ScoreId FK }
+ EVIDENCE { uuid EvidenceId PK uuid TenantId FK uuid SessionId FK string SHA256 }
+ EVIDENCE_LINK { uuid LinkId PK uuid TenantId FK uuid EvidenceId FK uuid ScoreId FK }
  COMPETENCY { uuid CompetencyId PK string Code }
  ROLE_TEMPLATE { uuid RoleTemplateId PK string Name }
  ROLE_COMPETENCY { uuid RoleCompetencyId PK uuid CompetencyId FK }
@@ -51,3 +60,10 @@ erDiagram
  AUDIT_EVENT { uuid AuditEventId PK uuid TenantId FK string EventType }
  OUTBOX_EVENT { uuid OutboxId PK uuid TenantId FK string EventType }
  MODEL_INVOCATION { uuid InvocationId PK uuid SessionId FK string ModelDigest }
+ SUBSCRIPTION { uuid SubscriptionId PK uuid TenantId FK uuid PackageId FK string Status }
+ PACKAGE { uuid PackageId PK string Code int Version }
+ CREDIT_LEDGER { uuid EntryId PK uuid TenantId FK string EntryType int Delta }
+ WORKSPACE_SETTINGS { uuid TenantId PK string Mode }
+ JOIN_REQUEST { uuid JoinRequestId PK uuid TenantId FK uuid UserId FK string Status }
+ SCOPED_ACCESS_LINK { uuid LinkId PK uuid TenantId FK uuid SessionId FK bytes TokenHash }
+ REVIEW_REQUEST { uuid ReviewRequestId PK uuid TenantId FK uuid SessionId FK bool IsBlind }
