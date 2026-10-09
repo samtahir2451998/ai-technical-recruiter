@@ -5,7 +5,7 @@ import { useSessionState } from '../../auth/session';
 import { CountUp } from '../../components/motion/Motion';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
-import { FormError, TextInput } from '../../components/ui/Field';
+import { FormError, Select, TextInput } from '../../components/ui/Field';
 import { StatusChip } from '../../components/ui/StatusChip';
 import { api, ApiError } from '../../lib/api';
 import { cn } from '../../lib/cn';
@@ -13,8 +13,6 @@ import { cn } from '../../lib/cn';
 interface Workspace { tenantId: string; name: string; seatLimit: number; seatsUsed: number; role: string }
 interface Member { membershipId: string; userId: string; email: string; displayName: string | null; role: string; canReviewScores: boolean; status: string; usesSeat: boolean }
 interface JoinRequest { joinRequestId: string; email: string; displayName: string | null; createdAt: string }
-
-const selectClass = 'h-9 rounded-lg border border-line bg-surface px-2 text-sm focus:border-primary focus:outline-none';
 
 /** 2a Team (P02-04): who is in the workspace, what they can do, seats and join requests. Owners only (server-enforced). */
 export function Team() {
@@ -85,22 +83,22 @@ export function Team() {
           <form onSubmit={invite} className="mb-5 flex flex-wrap gap-2">
             <TextInput type="email" required placeholder="name@company.com" aria-label="Invite by email" className="min-w-56 flex-1"
               value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} />
-            <select aria-label="Role" className={cn(selectClass, 'h-11')} value={inviteRole} onChange={(e) => setInviteRole(e.target.value)}>
+            <Select aria-label="Role" className="w-36" value={inviteRole} onChange={(e) => setInviteRole(e.target.value)}>
               <option>Member</option>
               <option>Evaluator</option>
               <option>Owner</option>
-            </select>
+            </Select>
             <Button type="submit" className="h-11" disabled={busy}><MailPlus size={16} aria-hidden /> Send invite</Button>
           </form>
 
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-ink-muted">
+                <tr className="whitespace-nowrap border-b border-line text-left text-xs uppercase tracking-wide text-ink-muted">
                   <th className="py-2 pr-3 font-semibold">Person</th>
                   <th className="py-2 pr-3 font-semibold">Role</th>
                   <th className="py-2 pr-3 font-semibold">Seat</th>
-                  <th className="py-2 pr-3 font-semibold">Can review scores</th>
+                  <th className="py-2 pr-3 font-semibold">Reviews scores</th>
                   <th className="py-2 font-semibold">Status</th>
                 </tr>
               </thead>
@@ -119,12 +117,12 @@ export function Team() {
                       </div>
                     </td>
                     <td className="py-3 pr-3">
-                      <select aria-label={`Role for ${m.email}`} className={selectClass} value={m.role} disabled={busy}
+                      <Select size="sm" aria-label={`Role for ${m.email}`} className="w-[7.5rem]" value={m.role} disabled={busy}
                         onChange={(e) => void act(() => api.patch(`${base}/members/${m.membershipId}`, { role: e.target.value }))}>
                         <option>Owner</option>
                         <option>Member</option>
                         <option>Evaluator</option>
-                      </select>
+                      </Select>
                     </td>
                     <td className="whitespace-nowrap py-3 pr-3">
                       {m.usesSeat ? <span className="font-medium">Paid seat</span> : <span className="font-medium text-emerald-700">Free · no seat</span>}
@@ -138,7 +136,7 @@ export function Team() {
                           <span className="text-xs">{m.canReviewScores ? 'Yes' : 'No'}</span>
                         </label>
                       ) : (
-                        <span className="text-xs text-ink-muted">Always on for {m.role}s</span>
+                        <span className="whitespace-nowrap text-xs text-ink-muted" title={`Always on for ${m.role}s`}>Always</span>
                       )}
                     </td>
                     <td className="py-3">
