@@ -3,6 +3,7 @@ import { useParams } from 'react-router';
 import { Armchair, MailPlus, UserCheck, Users } from 'lucide-react';
 import { useSessionState } from '../../auth/session';
 import { CountUp } from '../../components/motion/Motion';
+import { ActionsMenu } from '../../components/ui/ActionsMenu';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { FormError, Select, TextInput } from '../../components/ui/Field';
@@ -91,7 +92,7 @@ export function Team() {
             <Button type="submit" className="h-11" disabled={busy}><MailPlus size={16} aria-hidden /> Send invite</Button>
           </form>
 
-          <div className="overflow-x-auto">
+          <div>
             <table className="w-full text-sm">
               <thead>
                 <tr className="whitespace-nowrap border-b border-line text-left text-xs uppercase tracking-wide text-ink-muted">
@@ -99,7 +100,8 @@ export function Team() {
                   <th className="py-2 pr-3 font-semibold">Role</th>
                   <th className="py-2 pr-3 font-semibold">Seat</th>
                   <th className="py-2 pr-3 font-semibold">Reviews scores</th>
-                  <th className="py-2 font-semibold">Status</th>
+                  <th className="py-2 pr-3 font-semibold">Status</th>
+                  <th className="py-2"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody className="stagger">
@@ -145,22 +147,28 @@ export function Team() {
                         <span className="whitespace-nowrap text-xs text-ink-muted" title={`Always on for ${m.role}s`}>Always</span>
                       )}
                     </td>
-                    <td className="py-3">
-                      <div className="flex items-center gap-2">
-                        <StatusChip status={m.status === 'Active' ? 'accepted' : m.status === 'Invited' ? 'pending' : 'rejected'} label={m.status} />
-                        {m.userId !== me && (
-                          <>
-                            <button className="text-xs font-semibold text-primary" disabled={busy}
-                              onClick={() => void act(() => api.patch(`${base}/members/${m.membershipId}`, { status: m.status === 'Disabled' ? 'Active' : 'Disabled' }))}>
-                              {m.status === 'Disabled' ? 'Enable' : 'Disable'}
-                            </button>
-                            <button className="text-xs font-semibold text-danger" disabled={busy}
-                              onClick={() => void act(() => api.del(`${base}/members/${m.membershipId}`))}>
-                              Remove
-                            </button>
-                          </>
-                        )}
-                      </div>
+                    <td className="py-3 pr-3">
+                      <StatusChip status={m.status === 'Active' ? 'accepted' : m.status === 'Invited' ? 'pending' : 'rejected'} label={m.status} />
+                    </td>
+                    <td className="w-10 py-3 text-right">
+                      {m.userId !== me && (
+                        <ActionsMenu
+                          label={`Actions for ${m.email}`}
+                          actions={[
+                            {
+                              label: m.status === 'Disabled' ? 'Enable access' : 'Disable access',
+                              disabled: busy,
+                              onSelect: () => void act(() => api.patch(`${base}/members/${m.membershipId}`, { status: m.status === 'Disabled' ? 'Active' : 'Disabled' })),
+                            },
+                            {
+                              label: 'Remove from workspace',
+                              danger: true,
+                              disabled: busy,
+                              onSelect: () => void act(() => api.del(`${base}/members/${m.membershipId}`)),
+                            },
+                          ]}
+                        />
+                      )}
                     </td>
                   </tr>
                 ))}
