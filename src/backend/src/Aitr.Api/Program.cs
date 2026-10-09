@@ -1,3 +1,4 @@
+using Aitr.Api.Health;
 using Aitr.Api.Http;
 using Aitr.Api.Observability;
 using Aitr.Api.Persistence;
@@ -9,6 +10,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<TenantIsolationExceptionHandler>();
 builder.Services.AddAitrPersistence(builder.Configuration);
+builder.Services.AddAitrHealthAndConfig(builder.Configuration);
 
 var app = builder.Build();
 
@@ -25,6 +27,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.MapAitrHealth();
 app.MapApiV1();
 
 app.Run();

@@ -1,3 +1,4 @@
+using Aitr.IntegrationTests.Infrastructure;
 using System.Net;
 using Aitr.Api.Http;
 using Aitr.SharedKernel.Tenancy;
@@ -10,7 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Aitr.IntegrationTests;
 
 /// <summary>P01-06: versioned API surface and safe error contract.</summary>
-public sealed class ApiContractTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+public sealed class ApiContractTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     [Fact]
     public async Task OpenApi_document_lists_v1_endpoints()
