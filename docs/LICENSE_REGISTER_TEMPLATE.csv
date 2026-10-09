@@ -1,7 +1,11 @@
 component,version,source_url,code_license,model_or_asset_license,commercial_use_review,owner,review_date,notes
-PostgreSQL,TO_PIN,https://www.postgresql.org,PostgreSQL License (TO_VERIFY),NA,PENDING,Architecture,,replaces SQL Server per owner decision 2026-10-09
+PostgreSQL,18.6-5 (EDB installer via winget),https://www.postgresql.org,PostgreSQL License (TO_VERIFY),NA,PENDING,Architecture,,replaces SQL Server per owner decision 2026-10-09
 Npgsql EF Core provider,TO_PIN,https://github.com/npgsql/efcore.pg,TO_VERIFY,NA,PENDING,Backend,,EF Core PostgreSQL provider
 pgAdmin,TO_PIN,https://www.pgadmin.org,TO_VERIFY,NA,PENDING,Architecture,,management utility only
 Ollama,TO_PIN,https://github.com/ollama/ollama,MIT,NA,PENDING,AI,,verify release and transitive components
-Qwen checkpoint,TO_PIN,TO_VERIFY,NA,TO_VERIFY,PENDING,AI,,verify exact model card/checkpoint
+Qwen3.5-4B (via Ollama tag qwen3.5:4b),ollama digest recorded after pull,https://huggingface.co/Qwen/Qwen3.5-4B,NA,Apache-2.0 (HF API cardData license + tag; license_link /blob/main/LICENSE),APPROVED_DEV_ONLY,AI,2026-10-09,owner approved download 2026-10-09; Ollama build is a quantized redistribution - confirm license file shipped with the Ollama model matches
+Git for Windows,2.55.0.5,https://gitforwindows.org/,GPL-2.0 (winget manifest),NA,DEV_TOOL,Architecture,2026-10-09,developer tool only; not distributed with product
+.NET SDK,10.0.401,https://dotnet.microsoft.com,MIT (winget manifest),NA,PENDING,Backend,2026-10-09,verify runtime redistribution terms in P00-03
+Node.js,24.20.0 LTS,https://nodejs.org,MIT (winget manifest),NA,DEV_TOOL,Frontend,2026-10-09,build tool
+Ollama,0.40.1,https://github.com/ollama/ollama,MIT (winget manifest),NA,PENDING,AI,2026-10-09,dev inference runtime
 TTS engine and voice,TO_PIN,TO_VERIFY,TO_VERIFY,TO_VERIFY,PENDING,AI,,voice license may differ
