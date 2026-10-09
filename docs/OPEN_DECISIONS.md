@@ -14,9 +14,9 @@
 | D10 | Scope of billing/ATS in 90 days | API/webhooks + billing interfaces; native connectors stretch | Phase 9 |
 | D11 | Expert methodology reviewer and legal counsel | Independent third-party/qualified reviewer required for real hiring | Before customer launch |
 | D12 | Cloud/software licensing | Document database hosting and coding-tool costs; audit third-party dependencies | Phase 0 and before release |
-| D13 | Pricing model (proposed 2026-10-09, awaiting owner) | Charge per **delivered** candidate report (credits); unlimited staff users on every plan; Evaluators never billed; see `docs/UI_BLUEPRINT.md` §11 | Before pilot contracts |
+| D13 | Pricing model | **Decided 2026-10-09:** charge per candidate assessment (credits, consumed at assessment start per D15); unlimited staff users on every plan; Evaluators never billed; see `docs/UI_BLUEPRINT.md` §11, ADR-0008 | Before pilot contracts |
 | D14 | Package prices and limits | Placeholders only (Starter/Team/Business/Enterprise); final numbers require measured cost per assessment from P03-09/P00-07 benchmark | Before public pricing |
-| D15 | Credit charge point and fairness rules | **Decided 2026-10-09 (Option B): credit consumed when the candidate starts the real assessment**; invite/onboarding/practice free; auto-release on platform failure. **no refund when a candidate quits (owner decision 2026-10-09; 3-minute refund rejected)**; pending: 12-month rollover; 24-month price lock | Before billing code (P09-05) |
+| D15 | Credit charge point and fairness rules | **Decided 2026-10-09 (Option B): credit consumed when the candidate starts the real assessment**; invite/onboarding/practice free; **Platform failure (owner decision 2026-10-09): no credit back, but the candidate may retake the assessment free — the consumed credit stays attached to that invitation and does not expire until a complete attempt finishes.** **no refund when a candidate quits (owner decision 2026-10-09; 3-minute refund rejected)**; pending: 12-month rollover; 24-month price lock | Before billing code (P09-05) |
 | D16 | Pilot commercial setup | Pilot tenants provisioned manually by Platform Admin, no online payment; limits still enforced | Before pilot |
 | D17 | AI scoring vs human verdict | **Decided 2026-10-09:** AI gives per-skill scores and an overall rating, each with evidence and uncertainty (or NOT_ASSESSED); AI also proposes a **suggested verdict** (Advance / Do not advance / Hold) with evidence; a person must **confirm or override** it with a reason — the AI verdict alone never changes candidate status. Recruiters **may sort the candidate list by AI rating**, always shown with the uncertainty range and NOT_ASSESSED warnings. Never the sole basis for rejection (SECURITY_COMPLIANCE) | Before UI approval |
 | D18 | Identity / anti-impersonation | **Decided 2026-10-09:** camera off by default; Stage 3 explain-your-own-code check + copy-paste/tab-switch context notes; tenant may enable an **optional presence-only check** (person-in-frame, no identity matching, no face storage, no emotion analysis) with notice, consent and a no-camera alternative; alerts are human-review notes only. No face recognition. Legal review per launch market before enabling | Before pilot |
@@ -26,9 +26,45 @@
 | D22 | Guest reviewer links | One-candidate, evaluator-only, expiring (default 7 days), revocable, audited, email OTP; security review required | Before Phase 7/8 |
 | D23 | Agency mode and client report sharing | Multi-workspace membership + expiring audited report links; legal review of data-controller roles | Post-pilot unless owner prioritizes |
 | D24 | Database engine for candidate SQL tasks (sandbox) | App DB is PostgreSQL. Candidate SQL scenarios default to PostgreSQL; if target customers need T-SQL/SQL Server skills, offer SQL Server Express in the isolated sandbox only, with its license recorded | Before P05-05 |
+| D25 | Screen design tool | **Decided 2026-10-09: Claude Design** (claude.ai/design) for screens and design system, built from the approved `docs/UI_BLUEPRINT.md`; owner approves designs before frontend code; sync to code via `/design-sync` started by the owner | Before P01-05 |
 | D26 | Hiring Assistant agent | **Approved by owner 2026-10-09**: drafts evidence-cited Decision Brief with a **suggested verdict** (per D17), feedback and next-step emails; human confirms or overrides with a reason | Before P07/P08 |
 | D27 | Design direction | Owner 2026-10-09: blueprint must be more competitive (UI_BLUEPRINT §15) and fully original (§14); Claude Design approval is the first step before frontend | Before UI approval |
-| D25 | Screen design tool | **Decided 2026-10-09: Claude Design** (claude.ai/design) for screens and design system, built from the approved `docs/UI_BLUEPRINT.md`; owner approves designs before frontend code; sync to code via `/design-sync` started by the owner | Before P01-05 |
+
+## Decision owners and status (P00-02, 2026-10-09)
+Owner = project owner (samtahir2451998). "Owner + counsel" = needs qualified legal/expert review before real candidate data. ADRs in `docs/adr/`.
+
+| ID | Status | Decides | ADR |
+|---|---|---|---|
+| D01 Hardware/GPU | Open — P00-07 protocol, P03-09 measurement | Owner (Claude proposes from evidence) | ADR-0004 |
+| D02 DB engine / hosting | Engine decided; hosting open | Owner | ADR-0003, ADR-0011 |
+| D03 Launch markets / geography | **Owner 2026-10-09: global target.** Approach approved 2026-10-09: design for global (data region, consent, deletion, audit), pilot in 1–2 countries first with a lawyer's check before real candidates, then add countries one at a time. Pilot countries still to name (EU GDPR + AI Act high-risk hiring, US state/city rules e.g. NYC AEDT/Illinois, UK GDPR, others) | Owner + counsel | — |
+| D04 Qwen checkpoint license | Dev model decided (qwen3.5:4b, Apache-2.0); production open | Owner | ADR-0004 |
+| D05 TTS voice license | Open | Owner | — |
+| D06 Sandbox isolation | Open — needs isolation design review | Owner + security reviewer | ADR-0005 |
+| D07 Candidate account vs invitation | Open | Owner (Claude proposes in P00-06) | — |
+| D08 Consent/camera default | Decided via D18 | Owner + counsel | ADR-0007 |
+| D09 Object storage | Open | Owner | — |
+| D10 Billing/ATS scope | Proposed (webhooks + billing interface) | Owner | ADR-0008 |
+| D11 Expert reviewer and counsel | Open — must be named before real hiring | Owner | — |
+| D12 Software/hosting costs | Open (estimates given in chat, not measured) | Owner | ADR-0011 |
+| D13 Pricing model | Decided | Owner | ADR-0008 |
+| D14 Prices and limits | Open (placeholders) | Owner | ADR-0008 |
+| D15 Charge point | Decided (Option B; no quit refund; crash = free retake, no credit back) | Owner | ADR-0008 |
+| D16 Pilot commercial setup | Proposed (manual provisioning) | Owner | ADR-0008 |
+| D17 AI score vs human verdict | Decided | Owner + counsel | ADR-0006 |
+| D18 Integrity / camera | Decided | Owner + counsel | ADR-0007 |
+| D19 Product name | Deferred | Owner | — |
+| D20 Pilot portal scope | Proposed | Owner | — |
+| D21 Self-serve sign-up | Decided | Owner | ADR-0009 |
+| D22 Guest reviewer links | Proposed | Owner + security reviewer | ADR-0009 |
+| D23 Agency mode | Post-pilot | Owner + counsel | ADR-0009 |
+| D24 SQL engine for candidate tasks | Proposed (PostgreSQL default) | Owner | ADR-0003 |
+| D25 Claude Design | Decided | Owner | ADR-0010 |
+| D26 Hiring Assistant agent | Decided | Owner + counsel | ADR-0006 |
+| D27 Design direction | Decided | Owner | ADR-0010 |
+
+## UI research gate status (2026-10-09)
+Competitor research done (`docs/COMPETITOR_UI_RESEARCH.md`, owner delegated competitor selection). `COMPETITOR_REVIEW_APPROVED` is **not** set: blueprint v0.2 + Claude Design v2 screens await owner approval.
 
 ## BLOCKER: competitor reference links and original UI approval
 - `COMPETITOR_LINKS_PENDING` until the project owner gives competitor website URLs, product tours or authorized screenshots.

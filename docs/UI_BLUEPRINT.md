@@ -167,7 +167,7 @@ Billing permission is a separate flag on a Company Admin membership, not a separ
 
 ### 11.3 Credit rules (what makes pricing fair)
 1. **Owner decision 2026-10-09 (Option B):** one credit is **consumed when the candidate starts the real assessment** (Stage 1 begins). Invitation, onboarding, notices, device check and practice task are free.
-2. **Released automatically** if our platform fails (sandbox/AI outage) or the session cannot be assessed for system reasons; candidate gets a free retake. **No refund when a candidate quits** (owner decision 2026-10-09).
+2. If our platform fails (sandbox/AI outage) or the session cannot be assessed for system reasons: **Platform failure (owner decision 2026-10-09): no credit back, but the candidate may retake the assessment free — the consumed credit stays attached to that invitation and does not expire until a complete attempt finishes.** **No refund when a candidate quits** (owner decision 2026-10-09).
 3. Unused credits roll over 12 months; base price locked 24 months.
 4. All AI features included in the plan; no separate AI meter.
 5. Running out never interrupts a started session; admins warned at 80% and 100%.

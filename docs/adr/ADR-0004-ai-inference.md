@@ -1,0 +1,15 @@
+# ADR-0004 — Provider-neutral AI gateway; local Qwen during build
+
+- **Status:** Accepted for development; production model Proposed
+- **Date:** 2026-10-09
+- **Decision owner:** Project owner (samtahir2451998); proposed by Claude Code (coordinator)
+- **Related:** D01, D04, P00-07, P03-09
+
+## Context
+Binding rule: local-only inference in phase one. Development laptop has an RTX 4050 with 6 GB VRAM. The owner intends a stronger API model (e.g. Claude Sonnet 5.5) after deployment.
+
+## Decision
+FastAPI gateway with an adapter contract (GenerateStructured, StreamChat, ToolPlan, Health, ModelInfo). Development model: qwen3.5:4b via Ollama 0.40.1 (Apache-2.0; runs 100% on GPU; bound to 127.0.0.1). The production adapter (Claude API or larger Qwen) is chosen after the P03-09 benchmark and owner approval. A paid API conflicts with release gate 8 and requires a documented gate change, a data processing agreement and a data-handling review.
+
+## Consequences
++ Model swap without application changes. − The small model may under-perform on Stage 3 follow-ups; this must be measured, not assumed.
