@@ -1,4 +1,5 @@
 using Aitr.Infrastructure.Persistence;
+using Aitr.SharedKernel.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 
@@ -16,6 +17,6 @@ internal sealed class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<A
                 .MigrationsAssembly(AitrModel.MigrationsAssembly.GetName().Name)
                 .MigrationsHistoryTable("__ef_migrations_history", AitrDbContext.Schema))
             .Options;
-        return new AitrDbContext(options, AitrModel.Sources);
+        return new AitrDbContext(options, AitrModel.Sources, FixedTenantContext.None);
     }
 }

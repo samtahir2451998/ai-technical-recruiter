@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Aitr.Api.Persistence;
 using Aitr.Infrastructure.Persistence;
+using Aitr.SharedKernel.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -56,13 +57,14 @@ public sealed class PostgresFixture : IAsyncLifetime
         return cs;
     }
 
-    public static AitrDbContext CreateContext(string connectionString) =>
+    public static AitrDbContext CreateContext(string connectionString, Guid? tenantId = null) =>
         new(new DbContextOptionsBuilder<AitrDbContext>()
                 .UseNpgsql(connectionString, npgsql => npgsql
                     .MigrationsAssembly(AitrModel.MigrationsAssembly.GetName().Name)
                     .MigrationsHistoryTable("__ef_migrations_history", AitrDbContext.Schema))
                 .Options,
-            AitrModel.Sources);
+            AitrModel.Sources,
+            new FixedTenantContext(tenantId));
 
     private static string FindRepoRoot()
     {

@@ -53,10 +53,11 @@ public sealed class MigrationTests(PostgresFixture postgres)
     public async Task Membership_for_unknown_tenant_is_rejected_by_foreign_key()
     {
         var cs = await postgres.CreateMigratedDatabaseAsync();
-        await using var context = PostgresFixture.CreateContext(cs);
+        var unknownTenant = Guid.NewGuid();
+        await using var context = PostgresFixture.CreateContext(cs, unknownTenant);
         var user = new AppUser { Id = Guid.NewGuid(), Email = "b@example.test" };
         context.Add(user);
-        context.Add(new UserMembership { Id = Guid.NewGuid(), TenantId = Guid.NewGuid(), UserId = user.Id, Role = "Recruiter" });
+        context.Add(new UserMembership { UserId = user.Id, Role = "Recruiter" });
 
         var ex = await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync());
         Assert.Equal(PostgresErrorCodes.ForeignKeyViolation, (ex.InnerException as PostgresException)?.SqlState);
@@ -66,12 +67,12 @@ public sealed class MigrationTests(PostgresFixture postgres)
     public async Task Same_user_cannot_join_same_tenant_twice()
     {
         var cs = await postgres.CreateMigratedDatabaseAsync();
-        await using var context = PostgresFixture.CreateContext(cs);
         var tenant = new Tenant { Id = Guid.NewGuid(), Name = "Acme" };
+        await using var context = PostgresFixture.CreateContext(cs, tenant.Id);
         var user = new AppUser { Id = Guid.NewGuid(), Email = "c@example.test" };
         context.AddRange(tenant, user);
-        context.Add(new UserMembership { Id = Guid.NewGuid(), TenantId = tenant.Id, UserId = user.Id, Role = "Owner" });
-        context.Add(new UserMembership { Id = Guid.NewGuid(), TenantId = tenant.Id, UserId = user.Id, Role = "Member" });
+        context.Add(new UserMembership { UserId = user.Id, Role = "Owner" });
+        context.Add(new UserMembership { UserId = user.Id, Role = "Member" });
 
         var ex = await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync());
         Assert.Equal(PostgresErrorCodes.UniqueViolation, (ex.InnerException as PostgresException)?.SqlState);
