@@ -247,7 +247,7 @@ Goal: match what buyers expect from top competitors (table stakes) **with our ow
 | Analytics | **Signal Health** dashboard: completion rate, time-to-review, reviewer agreement, NOT_ASSESSED rate, drop-off per stage — never candidate ranking |
 | ATS / export | Webhooks + signed evidence export (PDF/JSON) in pilot; ATS connectors later |
 | Candidate experience | Mobile-friendly onboarding, practice task before the real one, clear rules screen, captions, typed fallback, opt-in feedback |
-| Anti-cheating | Camera off by default; "explain your own code" Stage 3 check + copy-paste/tab-switch context notes; tenant-optional **presence-only** camera check (no identity matching, no face storage, no emotion), with consent and no-camera alternative (D18) |
+| Anti-cheating | Camera presence check on by default with one consent screen (Yes/No); presence only, no face recognition/storage/emotion; leaving frame = reviewer note; decline allowed and shown on report; **consent record is the source of truth** (D18) |
 | Trial / demo | **Try it yourself**: owner takes a 10-minute sample assessment and sees a sample Evidence Trail report |
 
 ### 15.2 Stand-out features (widened)
