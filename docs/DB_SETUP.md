@@ -1,6 +1,14 @@
 # PostgreSQL setup — development and tests (P01-02)
 
-## Local development database (main PostgreSQL 18 service, port 5432, localhost only)
+## One-command setup (recommended)
+```powershell
+./scripts/db/setup-dev-database.ps1
+```
+You type only the `postgres` superuser password. Random passwords for `aitr_migrator` and `aitr_app` are generated and stored in .NET user secrets (`ConnectionStrings:Aitr`, `ConnectionStrings:AitrMigrator`) — outside the repo, never printed. Migrations are applied as `aitr_migrator`; the script then checks `aitr_app` cannot create tables. Run the API with `ASPNETCORE_ENVIRONMENT=Development` so user secrets load.
+
+**Done on the owner laptop 2026-10-09:** roles + `aitr_dev` created, 2 migrations applied, API `/health/ready` = 200 Healthy as `aitr_app`.
+
+## Manual setup (alternative)
 Run once as the PostgreSQL superuser. psql asks for the superuser password; choose two new passwords for the roles. Nothing is stored in git.
 ```powershell
 & 'C:\Program Files\PostgreSQL\18\bin\psql.exe' -h 127.0.0.1 -U postgres -v migrator_password="<password-1>" -v app_password="<password-2>" -f scripts/db/create-app-role.sql
