@@ -47,3 +47,7 @@ xunit (NuGet),2.9.3,https://www.nuget.org/packages/xunit,Apache-2.0 (nuget.org l
 Microsoft.NET.Test.Sdk (NuGet),17.14.1,https://www.nuget.org/packages/Microsoft.NET.Test.Sdk,MIT (nuget.org licenseExpression),NA,OK,QA,2026-10-09,added in P01-01
 xunit.runner.visualstudio (NuGet),3.1.4,https://www.nuget.org/packages/xunit.runner.visualstudio,Apache-2.0 (nuget.org licenseExpression),NA,OK,QA,2026-10-09,added in P01-01
 coverlet.collector (NuGet),6.0.4,https://www.nuget.org/packages/coverlet.collector,MIT (nuget.org licenseExpression),NA,OK,QA,2026-10-09,added in P01-01
+Npgsql.EntityFrameworkCore.PostgreSQL (NuGet),10.0.3,https://www.nuget.org/packages/Npgsql.EntityFrameworkCore.PostgreSQL,PostgreSQL License (GitHub npgsql/efcore.pg),NA,OK,Backend,2026-10-09,added in P01-03
+Microsoft.EntityFrameworkCore.Relational (NuGet),10.0.12,https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Relational,MIT (dotnet/efcore),NA,OK,Backend,2026-10-09,added in P01-03
+Microsoft.EntityFrameworkCore.Design (NuGet),10.0.12,https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Design,MIT (dotnet/efcore),NA,OK,Backend,2026-10-09,design-time only (PrivateAssets)
+dotnet-ef (local tool),10.0.12,https://www.nuget.org/packages/dotnet-ef,MIT (dotnet/efcore),NA,DEV_TOOL,Backend,2026-10-09,migrations CLI via src/backend/dotnet-tools.json

@@ -1,0 +1,15 @@
+using System.Reflection;
+using Aitr.Infrastructure.Persistence;
+
+namespace Aitr.Api.Persistence;
+
+/// <summary>Composition root for the EF model: lists module assemblies that contribute entity configurations.</summary>
+internal static class AitrModel
+{
+    public static ModelSources Sources { get; } = new(
+    [
+        typeof(Aitr.Modules.IdentityTenant.IdentityTenantModuleMarker).Assembly,
+    ]);
+
+    public static Assembly MigrationsAssembly => typeof(AitrModel).Assembly;
+}
