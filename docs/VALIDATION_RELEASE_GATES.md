@@ -11,7 +11,7 @@ Requirements and acceptance list approved; architecture/ADR updated; threat impa
 5. Two model adapters or one model swap dry-run verifying application contracts remain stable; measured quality and latency regression reported honestly.
 6. Tenant-isolation red-team negative suite passes including artifacts/queues/export; sandbox escape/security tests and threat review performed by qualified reviewers.
 7. Data deletion, consent withdrawal, non-voice accessibility route and human correction workflow tested.
-8. No paid inference calls; model license manifest and production SQL licensing decision documented.
+8. No paid inference calls; model license manifest and production database hosting/licensing decision documented (PostgreSQL, ADR-0003); any paid inference adapter requires a documented gate change (ADR-0004).
 9. Observability, backups/restores, health/readiness, safe degraded mode and recovery runbook tested.
 10. At least one full trial with engineer reviewers; record unresolved issues. No claim of validated hiring efficacy without appropriate study.
 
