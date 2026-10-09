@@ -1,20 +1,28 @@
+using Aitr.Api.Http;
 using Aitr.Api.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<TenantIsolationExceptionHandler>();
 builder.Services.AddAitrPersistence(builder.Configuration);
 
 var app = builder.Build();
 
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+
 if (app.Environment.IsDevelopment())
 {
+    // API document only outside production: /openapi/v1.json
     app.MapOpenApi();
 }
 
 app.UseHttpsRedirection();
 
-// Module endpoints, authentication, tenancy and health checks are added in P01-08 and Phase 2.
+app.MapApiV1();
+
 app.Run();
 
 /// <summary>Entry point marker for integration tests.</summary>
