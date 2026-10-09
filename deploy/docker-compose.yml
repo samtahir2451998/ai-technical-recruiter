@@ -1,0 +1,33 @@
+# P01-10: local stack (PostgreSQL + API). NOT RUN YET: Docker is not installed on the dev laptop (deferred to Phase 5).
+# Usage: copy deploy/.env.example to deploy/.env (git-ignored), set passwords, then: docker compose -f deploy/docker-compose.yml up
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?set in deploy/.env}
+    ports:
+      - "127.0.0.1:5433:5432"   # localhost only; 5433 avoids the Windows PostgreSQL service on 5432
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ../src/backend
+    environment:
+      ConnectionStrings__Aitr: Host=db;Port=5432;Database=aitr_dev;Username=aitr_app;Password=${AITR_APP_PASSWORD:?set in deploy/.env}
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  pgdata:
