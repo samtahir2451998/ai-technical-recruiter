@@ -1,19 +1,34 @@
-%% Frontend hosted as static assets on Cloudflare; backend separately hosted.
+%% Updated P00-04 (2026-10-09). Frontend on Cloudflare; backend, DB, AI gateway on Railway (proposed, ADR-0011).
 flowchart TD
- C[Candidate React + Vite Portal] --> API[ASP.NET Core Modular Monolith API]
- R[Recruiter React + Vite Portal] --> API
- API --> SQL[(PostgreSQL + EF Core)]
- API --> OBJ[(Encrypted Evidence Object Store)]
+ subgraph SPA[React + Vite SPA on Cloudflare - five portals]
+  C[Candidate portal]
+  RE[Recruiter portal]
+  EV[Evaluator portal]
+  CA[Company Admin / Owner portal]
+  PA[Platform Admin portal]
+  GL[Guest reviewer view - scoped link]
+ end
+ C --> API[ASP.NET Core 10 Modular Monolith API + SignalR]
+ RE --> API
+ EV --> API
+ CA --> API
+ PA --> API
+ GL --> API
+ API --> SQL[(PostgreSQL + EF Core / Npgsql)]
+ API --> OBJ[(Encrypted Evidence Object Store - SeaweedFS candidate)]
  API --> Q[Durable Jobs / Outbox]
- API --> AIG[Python FastAPI AI Gateway]
- AIG --> LLM[Local LLM: Qwen family via Ollama / llama.cpp]
- AIG --> STT[Local STT]
- AIG --> TTS[Local TTS]
- Q --> S[Isolated Sandbox Worker Pool]
+ API --> BILL[Credits + Entitlements module - append-only ledger]
+ BILL --> SQL
+ API --> AIG[Python FastAPI AI Gateway - provider-neutral adapters]
+ AIG --> LLM[Dev: qwen3.5:4b via Ollama on loopback / Prod: adapter per ADR-0004]
+ AIG --> STT[Local STT - candidate]
+ AIG --> TTS[Local TTS - license open D05]
+ AIG --> HA[Hiring Assistant agent - Decision Brief draft]
+ Q --> S[Isolated Sandbox Worker Pool - no network, non-root]
  S --> OBJ
  S --> Q
- API --> REV[Evidence + Rubric + Human Review]
+ API --> REV[Evidence Trail + Rubric + AI suggested verdict + Human verdict]
  REV --> SQL
- API --> OBS[OpenTelemetry + Metrics]
+ API --> OBS[OpenTelemetry + Prometheus]
  AIG --> OBS
  S --> OBS
