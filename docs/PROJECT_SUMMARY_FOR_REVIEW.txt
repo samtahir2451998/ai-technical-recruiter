@@ -1,0 +1,57 @@
+AI TECHNICAL RECRUITER 2.0 (working name) - PROJECT SUMMARY FOR DESIGN REVIEW
+Date: 2026-10-09. Status: planning complete, backend foundation built, screens in design review. No live customers or real candidate data yet.
+
+1. WHAT THE PRODUCT IS
+A B2B SaaS platform that verifies the real engineering skills of senior .NET / SQL / backend candidates.
+AI agents run the assessment end to end (interview, coding task with an AI helper, follow-up questions, scoring with evidence, integrity checks, decision brief). Humans confirm or override the final hiring verdict.
+Main differentiator: MORE AGENTIC than competitors - agents act and summarize; humans only confirm. Second differentiator: every score is backed by traceable evidence.
+
+2. MAIN COMPETITORS STUDIED (public pages only)
+HackerRank (incl. Chakra AI interviewer), CodeSignal, CoderPad, HackerEarth, Coderbyte, Testlify, iMocha, Qualified, Woven, Karat, Interviewer.AI.
+Rule: our screens and workflows must NOT copy any competitor; each screen should be original.
+
+3. THE CANDIDATE JOURNEY (3 stages)
+- Onboarding (free): invitation link + one-time email code (no password), plain-language notice, one camera consent screen (Allow camera to confirm you are present? Yes/No - No is allowed), device check, practice task.
+- Stage 1: introduction interview by the Interview Agent (voice or typed, live captions). Claims are marked "unverified until evidence".
+- Stage 2: real .NET/SQL coding task in an "Agent Supervision Arena": a coding AI proposes steps; the candidate must approve or reject each step; all actions logged; tests run in an isolated sandbox.
+- Stage 3: "explain your own code" follow-ups that cite the candidate's own diff lines and test results (also helps detect someone else doing the work).
+- Status page, privacy page (see/correct/delete own data, consent history), profile.
+
+4. AGENTS IN THE PRODUCT
+- Interview Agent: runs Stage 1 and Stage 3, adapts difficulty.
+- Coding agent (in the arena): proposes changes the candidate supervises.
+- Integrity Agent: camera presence only (no face recognition, no face storage, no emotion analysis); auto-pauses the test when the candidate leaves the frame and resumes when they return; asks targeted follow-ups on large paste/tab switching; writes an Integrity Summary with confidence High/Medium/Low and cited events; it can NEVER fail or reject a candidate.
+- Hiring Assistant: drafts a Decision Brief (strengths, gaps, next-interview questions, not-assessed areas, disagreements, AI suggested verdict with uncertainty, every line cited).
+- Blueprint Agent: turns a job description into a Role Blueprint (competencies, scenario pack, rubric).
+- Reminder Agent: chases stuck reviews and candidates.
+
+5. SCORING AND DECISIONS
+- Test results are locked facts that AI cannot override.
+- AI proposes 0-4 skill scores with an uncertainty range, citing evidence; no evidence = "NOT ASSESSED".
+- Evaluators (company engineers) approve/amend each score with a reason; blind second opinion and guest reviewer link (one candidate, expires in 7 days) available.
+- AI gives an overall rating and a suggested verdict (Advance / Do not advance / Hold); a person must confirm or override with a reason. Recruiters may sort by AI rating (uncertainty always shown).
+- The consent record is the single source of truth for what the candidate agreed to.
+
+6. USERS AND ROLES
+Self-serve: anyone signs up and gets their own workspace (Owner). Simple mode = Owner + Member (+ "can review scores" toggle). Full mode = Company Admin, Recruiter, Evaluator. Plus Candidate, Guest reviewer, and Platform Admin (our staff; candidate data hidden by default; emergency "break-glass" access needs two approvals, is time-limited and logged).
+Colleagues from the same email domain send a join request that an Owner approves (no auto-join).
+
+7. PRICING MODEL (placeholders, USD)
+- Plans: Starter / Team / Business / Enterprise. Indicative: $149 / $599 / $1,499 per month (billed yearly), Enterprise custom.
+- Candidate assessments (credits) per plan, e.g. 60 / 300 / 900 per year. A credit is used when the candidate STARTS the real assessment; invitation, onboarding and practice are free; no refund if a candidate quits; if OUR platform fails, the candidate retakes free on the same credit.
+- Team seats included: 5 / 20 / 50; extra seat $8.99 per month. Evaluators and guest reviewers are always free.
+- Competitor reference: HackerRank/CoderPad give unlimited users but charge per candidate (~$13-17/candidate); Testlify charges $15 per extra user.
+
+8. TECH STACK
+Frontend: React + TypeScript + Vite on Cloudflare (static). Backend: ASP.NET Core 10 modular monolith, EF Core, PostgreSQL. AI service: Python FastAPI; local model qwen3.5:4b during development; stronger model (e.g. Claude Sonnet 5.5 API) considered after deployment. Hosting plan: Cloudflare (frontend) + Railway (backend, database). Private GitHub repo with CI.
+Built so far: backend skeleton (13 modules), database with automatic company (tenant) separation, health checks, logging, CI - 40 automated tests passing.
+
+9. SCREENS UNDER REVIEW (Claude Design)
+- Version 2 (9 key screens): Owner home + billing, Role Blueprint, Hiring Flow board, Candidate consent + onboarding, Agent Supervision Arena (+ auto-paused state), Evidence Trail report, Evaluator rubric, Decision Brief, Signal Health dashboard.
+- V3A (12): Sign up, Sign in with email code, Create workspace + try it yourself, Join request sent, Candidate invitations, Stage 1 interview, Stage 3 explain your own code, Candidate status, Candidate privacy, Candidate profile, Guest reviewer view, Error/access denied/link expired.
+- V3B (11): Recruiter overview, Jobs list, Candidates list, Invite candidates, Sessions monitor, Reviews, Recruiter settings, Evaluator queue, Evaluator code review, Disagreements, Evaluator history.
+- V3C (6): Company policies, Company audit log, Billing detail, Platform companies, Platform AI models, Platform security + break-glass.
+Design rules: same screen size (1440 x 900), clean, original (not a competitor copy), agent status chips (teal = working, amber = waiting, slate = handed to a human), AI content dashed vs human decisions solid, purposeful animations that respect reduced-motion.
+
+10. WHAT WE WANT FROM THE REVIEW
+Please assess: (a) is it clearly more agentic than HackerRank Chakra, CodeSignal, CoderPad etc.; (b) is anything a copy of a competitor; (c) usability, clarity and visual consistency; (d) missing screens or states; (e) risks (legal/fairness/privacy) in how AI verdicts and integrity are shown; (f) an overall verdict and top 10 improvements.
