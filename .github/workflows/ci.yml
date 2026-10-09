@@ -46,6 +46,27 @@ jobs:
       - run: dotnet build Aitr.slnx -c Release --no-restore
       - run: dotnet test Aitr.slnx -c Release --no-build --logger "console;verbosity=normal"
 
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: src/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: src/frontend/package-lock.json
+      - run: npm ci --no-audit
+      - run: npm audit --audit-level=high
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Bundle secret / inline-script check
+        run: npm run check:bundle
+
   checks:
     runs-on: ubuntu-latest
     permissions:
