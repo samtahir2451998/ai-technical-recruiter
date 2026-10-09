@@ -1,6 +1,6 @@
 # Competitor UI Research — Phase 0
 
-**Status:** `COMPETITOR_RESEARCH_DRAFT` — awaiting owner review. `COMPETITOR_REVIEW_APPROVED` is NOT set.
+**Status:** `COMPETITOR_REVIEW_APPROVED` — owner approved the screen designs on 2026-10-10 ("approved") after fix pass 1, visual refresh, landing page and layout/type passes.
 **Review date:** 2026-10-09
 **Method:** Claude in Chrome, public pages only. No sign-in, no demo/trial accounts, no forms submitted, non-essential cookies rejected where a banner appeared.
 **Owner authorization:** The owner did not supply a link list; on 2026-10-09 the owner delegated competitor selection to Claude ("use claude in chrome extension to analyze at least 10 competitors"). Competitors below were chosen by Claude and should be confirmed by the owner.

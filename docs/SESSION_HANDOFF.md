@@ -46,6 +46,11 @@ Total: 38 pilot screens + 1 state. Briefs: `docs/CLAUDE_DESIGN_V2_BRIEF.md`, `do
 - **Landing page + public pages** (owner request; not in earlier plan): competitor website gap check `docs/COMPETITOR_WEBSITE_GAPS.md`; brief `docs/CLAUDE_DESIGN_LANDING_PAGE.md` (landing, How our AI works, For candidates, Security and privacy, Request a pilot; legal text marked draft). Sent to Claude Design as a new file.
 - **Next:** verify landing page → owner approval (`COMPETITOR_REVIEW_APPROVED`) → P01-05 frontend (public routes + portals).
 
+## Update 2026-10-10 (late): designs APPROVED
+- Owner: "approved" → `COMPETITOR_REVIEW_APPROVED` set. Later passes: sidebar icons, even-height layout, fonts Plus Jakarta Sans / Inter / JetBrains Mono (all OFL), icon-tile card headers (see `docs/CLAUDE_DESIGN_VISUAL_REFRESH.md`).
+- PR #124 merged. Its backend CI job failed only because Docker Hub timed out pulling `postgres:18` (infrastructure, no test ran); re-run pending. Consider pulling postgres from a mirror (e.g. public.ecr.aws) if it repeats.
+- **Next:** P01-05 frontend — needs owner OK to install frontend packages (licence check per package first).
+
 ## How to work with this owner (also in memory)
 - Plain language, bullets/tables, direct answers, costs in PKR.
 - Stand-out = **more agentic** than competitors; never copy competitor screens/workflows.
