@@ -146,9 +146,9 @@ Neutral slate base; one brand accent (to be chosen by owner); semantic tokens: `
 | Role | Who | Can | Cannot | Billed? |
 |---|---|---|---|---|
 | Platform Super Admin | Our staff | Provision/suspend tenants, assign packages, manage models, ops, support | See candidate data without time-bound, two-person-approved, audited break-glass | No |
-| Company Admin | Customer owner/manager | Team & roles, policies, billing (if billing permission), audit, usage | Weaken mandatory legal/security controls; grant self platform role | No (unlimited) |
-| Recruiter | Hiring staff | Jobs, campaigns, invites, sessions, reports, record human decision | Edit scores/tests; see unassigned jobs | No (unlimited) |
-| Technical Evaluator | Customer engineers | Review evidence, approve/amend/NOT_ASSESSED with reason, disagreements | Edit artifacts/tests; review unassigned candidates; self-approve where independence required | **Never** billed |
+| Company Admin | Customer owner/manager | Team & roles, policies, billing (if billing permission), audit, usage | Weaken mandatory legal/security controls; grant self platform role | Paid seat |
+| Recruiter | Hiring staff | Jobs, campaigns, invites, sessions, reports, record human decision | Edit scores/tests; see unassigned jobs | Paid seat (included seats per plan, extra $8.99/month) |
+| Technical Evaluator | Customer engineers | Review evidence, approve/amend/NOT_ASSESSED with reason, disagreements | Edit artifacts/tests; review unassigned candidates; self-approve where independence required | **Free** (never uses a paid seat) |
 | Candidate | Person assessed | Invitation, assessment, status, privacy requests, profile | See others or unreleased results | Never; one credit when they **start** the real assessment |
 
 Billing permission is a separate flag on a Company Admin membership, not a separate seat.
@@ -159,7 +159,9 @@ Billing permission is a separate flag on a Company Admin membership, not a separ
 | Price (billed yearly) | $149/mo | $599/mo | $1,499/mo | Public "from" price |
 | Candidate assessments / year | 60 | 300 | 900 | Custom |
 | Extra assessment | $35 | $30 | $25 | Custom |
-| Staff users | Unlimited | Unlimited | Unlimited | Unlimited |
+| Team seats included | 5 | 20 | 50 | Custom |
+| Extra team seat | $8.99/month | $8.99/month | $8.99/month | Custom |
+| Evaluators and guest reviewers | Free | Free | Free | Free |
 | Typed interview + .NET/SQL tasks + proof report | ✔ | ✔ | ✔ | ✔ |
 | Voice interview, Agent Arena, API/webhooks | — | ✔ | ✔ | ✔ |
 | ATS, custom scenarios | — | — | ✔ | ✔ |
@@ -200,7 +202,7 @@ Billing permission is a separate flag on a Company Admin membership, not a separ
 **Joining a workspace:** email invite (Owners; Members may invite Members); same-email-domain sign-ups see "Your team already uses this — ask to join?" and an Owner approves (no auto-join without approval).
 
 **Stand-out user-to-user features:**
-1. **Free reviewers** — staff users never billed (§11.3).
+1. **Free reviewers** — Evaluators and guest reviewers never use a paid seat; extra hiring seats $8.99/month, below Testlify's $15 (§11.2).
 2. **Guest reviewer link (D22)** — secure link scoped to ONE candidate, evaluator view only, expires (default 7 days), revocable, every view audited, no candidate PII beyond what review requires; reviewer verifies email by one-time code.
 3. **Second opinion** — one click requests a blind review; second reviewer cannot see first reviewer's scores until both submit; differences go to `disagreements`.
 4. **Hand-off tracker** — each candidate shows current step and current holder (Invited → In assessment → With reviewer → Awaiting decision → Decided) with reminders when stuck past a policy threshold.
@@ -247,13 +249,14 @@ Goal: match what buyers expect from top competitors (table stakes) **with our ow
 | Analytics | **Signal Health** dashboard: completion rate, time-to-review, reviewer agreement, NOT_ASSESSED rate, drop-off per stage — never candidate ranking |
 | ATS / export | Webhooks + signed evidence export (PDF/JSON) in pilot; ATS connectors later |
 | Candidate experience | Mobile-friendly onboarding, practice task before the real one, clear rules screen, captions, typed fallback, opt-in feedback |
-| Anti-cheating | Camera off by default; "explain your own code" Stage 3 check + copy-paste/tab-switch context notes; tenant-optional **presence-only** camera check (no identity matching, no face storage, no emotion), with consent and no-camera alternative (D18) |
+| Anti-cheating | Camera presence check on by default with one consent screen (Yes/No); presence only, no face recognition/storage/emotion; leaving frame = reviewer note; decline allowed and shown on report; **consent record is the source of truth** (D18) |
 | Trial / demo | **Try it yourself**: owner takes a 10-minute sample assessment and sees a sample Evidence Trail report |
 
 ### 15.2 Stand-out features (widened)
 1. **Evidence Trail** report (replaces video-first replay): claim → artifact hash → test run → transcript span → rubric anchor → reviewer.
 2. **Hiring Assistant agent (owner approved 2026-10-09):** after reviews are done, drafts a **Decision Brief** — strengths, gaps, open questions for the next interview, NOT_ASSESSED areas, reviewer disagreements — every line cited to evidence. It proposes a **suggested verdict** (Advance / Do not advance / Hold) with citations and uncertainty; the recruiter **confirms or overrides with a reason** — the AI verdict alone never changes candidate status (D17). Also drafts candidate feedback (opt-in) and next-step emails for human approval.
 3. Agent Supervision Arena with deliberately defective AI scenarios.
+6. **Integrity Agent (D28):** real-time auto-pause/resume on camera absence, targeted own-code follow-ups on paste/tab-switch, stronger Stage 3 if camera declined, evidence-cited Integrity Summary with confidence level in the Decision Brief; never fails a candidate.
 4. Blind second opinion, guest reviewer link, hand-off tracker.
 5. Fair credits: charged only when the real assessment starts (invite/practice free); automatic release on platform failure.
 
@@ -275,7 +278,7 @@ Full: Candidate, Recruiter, Evaluator. Minimal: Company Admin (overview, team, p
 | Privacy | Local AI; no candidate-data training; candidate data-rights page | Not observed elsewhere |
 | Accessibility | Captions, typed alternative, camera optional, WCAG 2.2 AA target | Ahead on paper; unverified |
 | Candidate experience | Opt-in feedback, free retake on our failure | Woven-level feedback; retake rule not observed |
-| Pricing fairness | Charge at assessment start (invite/practice free), auto-release on our failure, unlimited users, free evaluators, rollover | Not observed together elsewhere |
+| Pricing fairness | Charge at assessment start (invite/practice free), free retake on our failure (credit kept), extra seats $8.99/month (vs $15 Testlify), free evaluators, rollover | Not observed together elsewhere |
 | Admin & tenancy | Per-tenant roles, break-glass, visible credit ledger | Not publicly comparable |
 | Teamwork (user-to-user) | Free reviewers, one-candidate guest reviewer link, blind second opinion, hand-off tracker, agency mode | Guest link, blind second opinion by customer's own engineers, and agency mode not observed; Owner/Member and domain join are parity |
 | **Where we do NOT stand out** | Content volume (vetted .NET/SQL only), ATS breadth, brand, maturity | Deliberately narrow; behind |

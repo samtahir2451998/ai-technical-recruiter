@@ -34,7 +34,7 @@ CREATE TABLE app.audit_events (audit_event_id uuid PRIMARY KEY, tenant_id uuid N
 CREATE TABLE app.outbox_events (outbox_id uuid PRIMARY KEY, tenant_id uuid NOT NULL REFERENCES app.tenants(tenant_id), event_type varchar(120) NOT NULL, payload jsonb NOT NULL, occurred_at timestamptz NOT NULL DEFAULT now(), processed_at timestamptz NULL);
 
 /* PROPOSED 2026-10-09 — commercial packages and role permissions (pending owner decisions D13–D16 in docs/OPEN_DECISIONS.md).
-   Model (owner decision 2026-10-09, Option B): one credit is consumed when the candidate starts the real assessment; unlimited staff users;
+   Model (owner decision 2026-10-09, Option B): one credit is consumed when the candidate starts the real assessment; paid team seats via entitlement STAFF_SEATS (+ add-on extra seats at $8.99/month); Evaluators free;
    on platform failure no Release entry: the invitation gets a free retake that reuses the same consumed credit (no expiry until a complete attempt finishes). Ledger is append-only; balance = SUM(delta). Prices live in config/catalog, never in the client bundle. */
 CREATE TABLE app.roles (role_code varchar(40) PRIMARY KEY, name varchar(80) NOT NULL, scope varchar(16) NOT NULL /* Platform | Tenant | Candidate */);
 CREATE TABLE app.role_permissions (role_code varchar(40) NOT NULL REFERENCES app.roles(role_code), permission_code varchar(80) NOT NULL, PRIMARY KEY (role_code, permission_code));

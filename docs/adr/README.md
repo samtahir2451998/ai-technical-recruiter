@@ -9,7 +9,7 @@
 | [ADR-0005](ADR-0005-sandbox-isolation.md) | Isolated execution for candidate code | Proposed — requires isolation design review |
 | [ADR-0006](ADR-0006-evidence-scoring-human-verdict.md) | Evidence-first scoring, AI suggested verdict, human final verdict | Accepted (owner decision 2026-10-09, D17) |
 | [ADR-0007](ADR-0007-integrity-no-biometrics.md) | Integrity without face recognition | Accepted (owner decision 2026-10-09, D18) |
-| [ADR-0008](ADR-0008-pricing-credits.md) | Credits charged at assessment start; unlimited staff users | Accepted in part (D15 decided; prices are placeholders) |
+| [ADR-0008](ADR-0008-pricing-credits.md) | Credits charged at assessment start; paid team seats | Accepted in part (D15 decided; prices are placeholders) |
 | [ADR-0009](ADR-0009-self-serve-workspaces.md) | Self-serve workspaces (tenant per sign-up) | Accepted (D21); D22 Proposed; D23 post-pilot |
 | [ADR-0010](ADR-0010-design-originality.md) | Claude Design workflow and originality rule | Accepted (owner decisions 2026-10-09, D25, D27) |
 | [ADR-0011](ADR-0011-hosting.md) | Hosting: Cloudflare frontend, Railway backend and database | Proposed (owner intent 2026-10-09; not binding yet) |
