@@ -254,6 +254,7 @@ Goal: match what buyers expect from top competitors (table stakes) **with our ow
 1. **Evidence Trail** report (replaces video-first replay): claim → artifact hash → test run → transcript span → rubric anchor → reviewer.
 2. **Hiring Assistant agent (owner approved 2026-10-09):** after reviews are done, drafts a **Decision Brief** — strengths, gaps, open questions for the next interview, NOT_ASSESSED areas, reviewer disagreements — every line cited to evidence. It proposes a **suggested verdict** (Advance / Do not advance / Hold) with citations and uncertainty; the recruiter **confirms or overrides with a reason** — the AI verdict alone never changes candidate status (D17). Also drafts candidate feedback (opt-in) and next-step emails for human approval.
 3. Agent Supervision Arena with deliberately defective AI scenarios.
+6. **Integrity Agent (D28):** real-time auto-pause/resume on camera absence, targeted own-code follow-ups on paste/tab-switch, stronger Stage 3 if camera declined, evidence-cited Integrity Summary with confidence level in the Decision Brief; never fails a candidate.
 4. Blind second opinion, guest reviewer link, hand-off tracker.
 5. Fair credits: charged only when the real assessment starts (invite/practice free); automatic release on platform failure.
 

@@ -29,6 +29,7 @@
 | D25 | Screen design tool | **Decided 2026-10-09: Claude Design** (claude.ai/design) for screens and design system, built from the approved `docs/UI_BLUEPRINT.md`; owner approves designs before frontend code; sync to code via `/design-sync` started by the owner | Before P01-05 |
 | D26 | Hiring Assistant agent | **Approved by owner 2026-10-09**: drafts evidence-cited Decision Brief with a **suggested verdict** (per D17), feedback and next-step emails; human confirms or overrides with a reason | Before P07/P08 |
 | D27 | Design direction | Owner 2026-10-09: blueprint must be more competitive (UI_BLUEPRINT §15) and fully original (§14); Claude Design approval is the first step before frontend | Before UI approval |
+| D28 | Integrity Agent | **Integrity Agent (owner approved 2026-10-09):** acts in real time instead of leaving manual notes — auto-pauses when the candidate leaves the camera frame and auto-resumes on return; on repeated absence, large paste or tab switching it asks targeted own-code follow-ups (e.g. 'walk me through lines 20-35'); if camera is declined (consent record = No) it strengthens Stage 3 own-code questioning; at the end it writes an Integrity Summary with a confidence level (High/Medium/Low), every point cited to evidence (timestamps, events, answers). It can never fail or reject a candidate; the human sees the summary inside the Decision Brief at the final verdict. No face recognition, storage or emotion analysis | Before P04 |
 
 ## Decision owners and status (P00-02, 2026-10-09)
 Owner = project owner (samtahir2451998). "Owner + counsel" = needs qualified legal/expert review before real candidate data. ADRs in `docs/adr/`.
@@ -62,6 +63,7 @@ Owner = project owner (samtahir2451998). "Owner + counsel" = needs qualified leg
 | D25 Claude Design | Decided | Owner | ADR-0010 |
 | D26 Hiring Assistant agent | Decided | Owner + counsel | ADR-0006 |
 | D27 Design direction | Decided | Owner | ADR-0010 |
+| D28 Integrity Agent | Decided | Owner + counsel | ADR-0007 |
 
 ## UI research gate status (2026-10-09)
 Competitor research done (`docs/COMPETITOR_UI_RESEARCH.md`, owner delegated competitor selection). `COMPETITOR_REVIEW_APPROVED` is **not** set: blueprint v0.2 + Claude Design v2 screens await owner approval.
