@@ -1,0 +1,30 @@
+You are a senior SaaS product designer and HR-tech expert. Please do a critical, honest design review.
+
+CONTEXT
+I'm building a B2B SaaS called "AI Technical Recruiter" (working name) that verifies the real skills of senior .NET / SQL / backend engineers. AI agents run the assessment (interview, coding task with an AI helper the candidate must supervise, follow-up questions about the candidate's own code, evidence-backed scoring, integrity checks, a decision brief). Humans only confirm or override the final hiring verdict.
+The attached text file (PROJECT_SUMMARY_FOR_REVIEW.txt) explains the product, agents, roles, pricing and rules. The attached images are the UI screens: 38 screens + 1 state, in 4 groups:
+- Version 2 (9 core screens): Owner home + billing, Role Blueprint, Hiring Flow board, Candidate consent + onboarding, Agent Supervision Arena (+ auto-paused state), Evidence Trail report, Evaluator rubric, Decision Brief, Signal Health.
+- V3A (12): sign-up, sign-in, workspace, join request, candidate invitations, stage 1 interview, stage 3 explain-your-own-code, status, privacy, profile, guest reviewer view, error states.
+- V3B (11): recruiter overview, jobs, candidates list, invite, sessions monitor, reviews, settings, evaluator queue, code review, disagreements, history.
+- V3C (6): company policies, audit log, billing detail, platform companies, platform AI models, platform security + break-glass.
+
+MY GOALS
+1. Be clearly MORE AGENTIC than competitors (agents act and summarize; humans confirm).
+2. Be ORIGINAL - no copying of competitor screens, layouts or workflows.
+3. Be competitive, clean and consistent (all screens 1440 x 900).
+
+COMPETITORS TO COMPARE AGAINST
+HackerRank (incl. Chakra AI interviewer), CodeSignal (AI Interviewer), CoderPad, HackerEarth, Coderbyte, Testlify, iMocha, Qualified, Woven, Karat, Interviewer.AI.
+
+PLEASE ANSWER IN THIS STRUCTURE
+1. Agentic score (0-10) vs each main competitor, with reasons. Where could agents do even more?
+2. Originality check: list anything that looks too similar to a specific competitor, and how to change it.
+3. Usability and clarity, screen by screen: what is confusing, cluttered or missing (use the screen IDs, e.g. 2c, A7, B3).
+4. Visual consistency: colours, spacing, typography, status chips, AI (dashed) vs human (solid) styling, animations.
+5. Missing screens or states (empty, loading, error, mobile, accessibility).
+6. Risks: legal, fairness, privacy and trust risks in how AI ratings, suggested verdicts and integrity checks are shown (EU AI Act, GDPR, US/NYC rules). Is the "AI suggests, a human decides" pattern clear enough?
+7. Pricing and roles: does the screen design communicate the pricing (credits at assessment start; 5/20/50 seats; extra seat $8.99/month; evaluators free) clearly and fairly?
+8. Overall verdict: a score out of 10, where it would rank against the competitors above, and why.
+9. Top 10 improvements, ordered by impact, each with the screen ID and a concrete change.
+
+Be direct and critical; I want honest feedback, not praise. If an image is unclear or missing, say so instead of guessing.
