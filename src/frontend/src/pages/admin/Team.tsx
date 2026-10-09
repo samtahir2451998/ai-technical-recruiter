@@ -117,12 +117,18 @@ export function Team() {
                       </div>
                     </td>
                     <td className="py-3 pr-3">
-                      <Select size="sm" aria-label={`Role for ${m.email}`} className="w-[7.5rem]" value={m.role} disabled={busy}
-                        onChange={(e) => void act(() => api.patch(`${base}/members/${m.membershipId}`, { role: e.target.value }))}>
-                        <option>Owner</option>
-                        <option>Member</option>
-                        <option>Evaluator</option>
-                      </Select>
+                      {m.userId === me ? (
+                        <span className="inline-flex h-9 items-center whitespace-nowrap text-sm font-medium">
+                          {m.role} <span className="ml-1.5 text-xs font-normal text-ink-muted">· you</span>
+                        </span>
+                      ) : (
+                        <Select size="sm" aria-label={`Role for ${m.email}`} className="w-[7.5rem]" value={m.role} disabled={busy}
+                          onChange={(e) => void act(() => api.patch(`${base}/members/${m.membershipId}`, { role: e.target.value }))}>
+                          <option>Owner</option>
+                          <option>Member</option>
+                          <option>Evaluator</option>
+                        </Select>
+                      )}
                     </td>
                     <td className="whitespace-nowrap py-3 pr-3">
                       {m.usesSeat ? <span className="font-medium">Paid seat</span> : <span className="font-medium text-emerald-700">Free · no seat</span>}

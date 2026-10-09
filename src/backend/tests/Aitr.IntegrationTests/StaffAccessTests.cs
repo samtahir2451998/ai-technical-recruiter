@@ -171,7 +171,7 @@ public sealed class StaffAccessTests(PostgresFixture postgres)
     }
 
     [Fact]
-    public async Task The_last_owner_cannot_be_removed_or_demoted()
+    public async Task Owners_cannot_change_or_remove_themselves()
     {
         var (api, _) = await StartAsync();
         using var _api = api;

@@ -120,6 +120,10 @@ internal static class TeamEndpoints
         {
             return TypedResults.NotFound();
         }
+        if (m.UserId == request.UserId)
+        {
+            return CannotChangeSelf();
+        }
         if ((body.Role is not null && !Roles.IsValid(body.Role)) ||
             (body.Status is not null && body.Status is not (MembershipStatus.Active or MembershipStatus.Disabled)))
         {
@@ -169,12 +173,16 @@ internal static class TeamEndpoints
     }
 
     private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> RemoveMemberAsync(
-        Guid membershipId, DbContext db, IAuditLog audit)
+        Guid membershipId, RequestContext request, DbContext db, IAuditLog audit)
     {
         var m = await db.Set<UserMembership>().SingleOrDefaultAsync(x => x.Id == membershipId);
         if (m is null)
         {
             return TypedResults.NotFound();
+        }
+        if (m.UserId == request.UserId)
+        {
+            return CannotChangeSelf();
         }
         if (m.Role == Roles.Owner && m.Status == MembershipStatus.Active && await ActiveOwnersAsync(db) <= 1)
         {
@@ -246,6 +254,10 @@ internal static class TeamEndpoints
         await db.SaveChangesAsync();
         return TypedResults.NoContent();
     }
+
+    /// <summary>Nobody changes their own role or status, or removes themselves, from the team list; another Owner must do it.</summary>
+    private static ProblemHttpResult CannotChangeSelf() =>
+        TypedResults.Problem("You can't change your own role or access. Ask another Owner.", statusCode: StatusCodes.Status409Conflict);
 
     private static Task<int> ActiveOwnersAsync(DbContext db) =>
         db.Set<UserMembership>().CountAsync(m => m.Role == Roles.Owner && m.Status == MembershipStatus.Active);
