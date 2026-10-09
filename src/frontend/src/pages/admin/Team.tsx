@@ -73,10 +73,10 @@ export function Team() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <span className="rounded-md bg-sidebar px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wide text-white">Step 1 – Owner</span>
-        <h1 className="mt-3 text-3xl font-bold">Team</h1>
-        <p className="mt-1 text-ink-muted">{ws?.name}</p>
+      <div className="stagger">
+        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-primary">{ws?.name ?? 'Workspace'}</p>
+        <h1 className="mt-2 text-3xl font-bold">Team</h1>
+        <p className="mt-1 text-ink-muted">Invite people, choose what they can do, and approve join requests.</p>
       </div>
       <FormError message={error} />
 

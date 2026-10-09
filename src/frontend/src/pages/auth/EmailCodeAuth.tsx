@@ -92,7 +92,7 @@ export function EmailCodeAuth({ mode }: { mode: Mode }) {
   if (step === 'code') {
     return (
       <AuthShell
-        step={signUp ? 'Step A1 – New user' : 'Step A2 – Returning user'}
+        eyebrow={signUp ? 'New workspace' : 'Welcome back'}
         title="Check your email"
         intro={<>We sent a 6-digit code to <strong className="text-ink">{email}</strong>. <button className="text-primary underline" onClick={() => setStep('email')}>Change email</button></>}
         aside={aside}
@@ -125,7 +125,7 @@ export function EmailCodeAuth({ mode }: { mode: Mode }) {
 
   return (
     <AuthShell
-      step={signUp ? 'Step A1 – New user' : 'Step A2 – Returning user'}
+      eyebrow={signUp ? 'New workspace' : 'Welcome back'}
       title={signUp ? 'Create your workspace' : 'Sign in'}
       intro={signUp ? "Use a work or personal email. We'll send a one-time code. There's no password." : 'No password. We email you a 6-digit code.'}
       aside={aside}

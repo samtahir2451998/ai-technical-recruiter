@@ -1,30 +1,54 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
-import { Building2, Check, Clock, Mail, Users } from 'lucide-react';
+import { Building2, Check, Clock, LogOut, Mail, Users } from 'lucide-react';
 import { portalsFor, useSessionState } from '../../auth/session';
 import { Logo } from '../../components/layout/Logo';
 import { AgentChip } from '../../components/ui/AgentChip';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Field, FormError, TextInput } from '../../components/ui/Field';
+import { StatusChip } from '../../components/ui/StatusChip';
 import { api, ApiError, type MyMembership } from '../../lib/api';
 
-function Frame({ step, children }: { step: string; children: ReactNode }) {
+/** Signed-in page frame outside a workspace: brand, account and an optional page heading. No design-review labels. */
+function Frame({ eyebrow, title, intro, children }: { eyebrow?: string; title?: string; intro?: ReactNode; children: ReactNode }) {
   const { me, signOut } = useSessionState();
   const navigate = useNavigate();
+  const label = me?.displayName ?? me?.email ?? '';
   return (
     <div className="min-h-screen">
-      <header className="flex h-16 items-center gap-3 border-b border-line bg-surface px-8">
-        <Logo />
-        <span className="rounded-md bg-sidebar px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wide text-white">{step}</span>
-        {me && (
-          <div className="ml-auto flex items-center gap-4 text-sm">
-            <span className="text-ink-muted">{me.email}</span>
-            <button className="font-semibold text-primary" onClick={() => void signOut().then(() => navigate('/sign-in'))}>Sign out</button>
+      <header className="sticky top-0 z-10 border-b border-line bg-surface/80 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-5xl items-center gap-3 px-8">
+          <Logo />
+          {me && (
+            <div className="ml-auto flex items-center gap-3">
+              <span className="grid size-9 place-items-center rounded-full bg-gradient-to-br from-primary to-aqua text-xs font-bold text-white" aria-hidden>
+                {label.slice(0, 2).toUpperCase()}
+              </span>
+              <span className="hidden text-sm leading-tight sm:block">
+                <span className="block font-semibold">{me.displayName ?? me.email}</span>
+                {me.displayName && <span className="block text-xs text-ink-muted">{me.email}</span>}
+              </span>
+              <button
+                className="ml-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-ink-muted hover:bg-page hover:text-ink"
+                onClick={() => void signOut().then(() => navigate('/sign-in'))}
+              >
+                <LogOut size={16} aria-hidden /> Sign out
+              </button>
+            </div>
+          )}
+        </div>
+      </header>
+      <main className="mx-auto max-w-5xl px-8 py-12">
+        {title && (
+          <div className="stagger mb-8">
+            {eyebrow && <p className="text-xs font-semibold uppercase tracking-[0.08em] text-primary">{eyebrow}</p>}
+            <h1 className="mt-2 text-3xl font-bold">{title}</h1>
+            {intro && <p className="mt-2 text-ink-muted">{intro}</p>}
           </div>
         )}
-      </header>
-      <main className="mx-auto max-w-5xl px-8 py-12">{children}</main>
+        {children}
+      </main>
     </div>
   );
 }
@@ -69,10 +93,10 @@ export function Welcome() {
 
   if (pending) {
     return (
-      <Frame step="Step A4 – New teammate">
+      <Frame eyebrow="Join your team" title="Almost there">
         <div className="mx-auto max-w-xl">
           <Card title={`Request sent to ${pending.tenantName}`} icon={Clock}>
-            <span className="mb-4 inline-flex w-fit rounded-md border border-waiting/50 bg-waiting/10 px-2 py-0.5 font-mono text-xs font-semibold uppercase text-amber-700">Waiting for owner approval</span>
+            <div className="mb-4"><StatusChip status="pending" label="Waiting for Owner approval" /></div>
             <p className="text-sm text-ink-muted">Your email domain already has a workspace. People can't join automatically, so an Owner needs to approve you.</p>
             <ul className="my-5 divide-y divide-line text-sm">
               <li className="flex items-center gap-3 py-2"><Check size={16} className="text-success" /> Email confirmed with code</li>
@@ -93,9 +117,7 @@ export function Welcome() {
   }
 
   return (
-    <Frame step="Welcome">
-      <h1 className="text-3xl font-bold">Hi{me.displayName ? `, ${me.displayName.split(' ')[0]}` : ''}</h1>
-      <p className="mt-2 text-ink-muted">Choose where to go.</p>
+    <Frame eyebrow="Welcome" title={`Hi${me.displayName ? `, ${me.displayName.split(' ')[0]}` : ''}`} intro="Choose where to go.">
       <FormError message={error} />
       <div className="stagger mt-8 grid gap-6 md:grid-cols-2">
         {invited.map((m) => (
@@ -154,9 +176,10 @@ export function CreateWorkspace() {
   }
 
   return (
-    <Frame step="Step A3 – Owner">
+    <Frame eyebrow="New workspace" title="Set up your workspace" intro="You'll be its Owner. You can invite your team right after.">
+
       <div className="grid gap-8 md:grid-cols-2">
-        <Card title="Set up your workspace" icon={Building2}>
+        <Card title="Workspace details" icon={Building2}>
           <form onSubmit={submit} className="flex flex-1 flex-col gap-5">
             <Field label="Workspace name" hint="Candidates see this name on invitations.">
               <TextInput required minLength={2} maxLength={200} value={name} onChange={(e) => setName(e.target.value)} placeholder="Northwind Talent" />
