@@ -4,6 +4,15 @@
 -- Then store the connection string in user secrets / environment (never in git), e.g.
 --   dotnet user-secrets set "ConnectionStrings:Aitr" "Host=127.0.0.1;Port=5432;Database=aitr_dev;Username=aitr_app;Password=..."
 \set ON_ERROR_STOP on
+-- Passwords may also come from environment variables (keeps them off the command line):
+\if :{?migrator_password}
+\else
+  \getenv migrator_password AITR_MIGRATOR_PASSWORD
+\endif
+\if :{?app_password}
+\else
+  \getenv app_password AITR_APP_PASSWORD
+\endif
 
 -- Migration owner: owns schema objects, used only by the migration step.
 CREATE ROLE aitr_migrator LOGIN PASSWORD :'migrator_password' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;
