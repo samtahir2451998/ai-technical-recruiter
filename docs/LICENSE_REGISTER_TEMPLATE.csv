@@ -42,3 +42,8 @@ Git for Windows,2.55.0.5 installed,https://gitforwindows.org/,GPL-2.0 (LICENSE f
 GitHub CLI,2.102.0 installed,https://github.com/cli/cli,MIT,NA,DEV_TOOL,Architecture,2026-10-09,
 Node.js,24.20.0 installed,https://github.com/nodejs/node,MIT (LICENSE file read; bundles third-party notices),NA,OK,Frontend,2026-10-09,build tool
 TTS engine and voice,TBD,TO_VERIFY,TO_VERIFY,TO_VERIFY,PENDING,AI,,voice license may differ from engine (D05)
+Microsoft.AspNetCore.OpenApi (NuGet),10.0.12,https://www.nuget.org/packages/Microsoft.AspNetCore.OpenApi,MIT (nuget.org licenseExpression),NA,OK,Backend,2026-10-09,added in P01-01
+xunit (NuGet),2.9.3,https://www.nuget.org/packages/xunit,Apache-2.0 (nuget.org licenseExpression),NA,OK,QA,2026-10-09,added in P01-01 (v2 line from template; v3 upgrade optional)
+Microsoft.NET.Test.Sdk (NuGet),17.14.1,https://www.nuget.org/packages/Microsoft.NET.Test.Sdk,MIT (nuget.org licenseExpression),NA,OK,QA,2026-10-09,added in P01-01
+xunit.runner.visualstudio (NuGet),3.1.4,https://www.nuget.org/packages/xunit.runner.visualstudio,Apache-2.0 (nuget.org licenseExpression),NA,OK,QA,2026-10-09,added in P01-01
+coverlet.collector (NuGet),6.0.4,https://www.nuget.org/packages/coverlet.collector,MIT (nuget.org licenseExpression),NA,OK,QA,2026-10-09,added in P01-01

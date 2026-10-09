@@ -1,0 +1,3 @@
+[*.cs]
+# Test method names use underscores for readability (Given_When_Then).
+dotnet_diagnostic.CA1707.severity = none

@@ -1,0 +1,39 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Modules\Aitr.Modules.IdentityTenant\Aitr.Modules.IdentityTenant.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Aitr.Modules.Jobs\Aitr.Modules.Jobs.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Aitr.Modules.Candidates\Aitr.Modules.Candidates.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Aitr.Modules.Assessments\Aitr.Modules.Assessments.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Aitr.Modules.Scenarios\Aitr.Modules.Scenarios.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Aitr.Modules.Execution\Aitr.Modules.Execution.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Aitr.Modules.AiInterview\Aitr.Modules.AiInterview.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Aitr.Modules.EvidenceScoring\Aitr.Modules.EvidenceScoring.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Aitr.Modules.Reviews\Aitr.Modules.Reviews.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Aitr.Modules.Compliance\Aitr.Modules.Compliance.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Aitr.Modules.Integrations\Aitr.Modules.Integrations.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Aitr.Modules.Billing\Aitr.Modules.Billing.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Aitr.Modules.Audit\Aitr.Modules.Audit.csproj" />
+    <ProjectReference Include="..\..\src\Aitr.SharedKernel\Aitr.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\src\Aitr.Infrastructure\Aitr.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>
