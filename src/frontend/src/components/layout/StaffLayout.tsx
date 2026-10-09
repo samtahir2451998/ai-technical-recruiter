@@ -36,11 +36,11 @@ function UserMenu() {
 export function StaffLayout({ base, groups, roleLabel }: StaffLayoutProps) {
   return (
     <div className="flex min-h-screen">
-      <aside className="flex w-64 shrink-0 flex-col bg-sidebar px-4 py-5 text-indigo-100">
-        <div className="px-2 text-white">
+      <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col bg-sidebar px-4 pb-6 pt-6 text-indigo-100">
+        <div className="border-b border-white/10 px-2 pb-6 pt-4 text-white">
           <Logo tagline="Agents act. People decide." to={base} />
         </div>
-        <nav aria-label="Main" className="mt-6 flex-1">
+        <nav aria-label="Main" className="mt-6 flex-1 overflow-y-auto">
           {groups.map((group, i) => (
             <div key={group.heading} className={cn(i > 0 && 'mt-6 border-t border-white/10 pt-6')}>
               <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-indigo-200/75">
