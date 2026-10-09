@@ -1,12 +1,20 @@
+%% Updated P00-04 (2026-10-09): Evidence Trail with context notes, suggested verdict and human verdict.
 flowchart TD
  TASK[Versioned scenario + job competency] --> RUN[Sandbox tests / runtime results]
- TASK --> DIFF[Candidate code diff]
- TASK --> VIVA[Transcript segment]
+ TASK --> DIFF[Candidate code diff + agent action log]
+ TASK --> VIVA[Transcript segment - own-code explanation]
  RUN --> HASH[Hashed Evidence Registry]
  DIFF --> HASH
  VIVA --> HASH
+ NOTES[Integrity context notes - human acknowledgement] --> HASH
  HASH --> RULE[Versioned rubric criterion]
- RULE --> CHECK[Deterministic validator + AI proposal]
- CHECK --> HUMAN[Independent human review]
- HUMAN --> REPORT[Auditable competency report]
+ RULE --> CHECK[Locked deterministic facts + AI score proposal with uncertainty]
+ CHECK --> NA{Evidence present?}
+ NA -->|No| NOTA[NOT_ASSESSED]
+ NA -->|Yes| EVAL[Evaluator approve / amend - reason required]
+ EVAL --> SECOND[Optional blind second opinion]
+ EVAL --> BRIEF[Hiring Assistant Decision Brief + AI suggested verdict]
+ SECOND --> BRIEF
+ BRIEF --> HUMAN[Recruiter confirms or overrides verdict - reason required]
+ HUMAN --> REPORT[Auditable report - Evidence Trail]
  REPORT --> APPEAL[Candidate correction / appeal]

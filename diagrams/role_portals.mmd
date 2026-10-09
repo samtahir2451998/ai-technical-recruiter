@@ -1,15 +1,24 @@
+%% Updated P00-04 (2026-10-09): self-serve Owner/Member simple mode (D21), guest reviewer scoped link (D22), break-glass.
 flowchart TD
- U[Authenticated User] --> T{Account scope?}
- T -->|Platform operator| A[Super Admin Portal]
- T -->|Employer tenant| R{Tenant membership role}
- T -->|Applicant invitation| C[Candidate Portal]
+ U[Visitor] --> T{Access path?}
+ T -->|Platform staff| A[Super Admin Portal - break-glass for candidate data]
+ T -->|Sign-up / member of workspace| W{Workspace mode}
+ T -->|Candidate invitation link| C[Candidate Portal]
+ T -->|Guest reviewer link - one candidate, expiring| G[Guest Review View]
+ W -->|Simple| SM{Simple role}
+ W -->|Full| R{Full role}
+ SM --> OW[Owner = Company Admin + Recruiter + Evaluator]
+ SM --> ME[Member = Recruiter, optional review toggle = Evaluator]
  R --> CA[Company Admin Portal]
  R --> RE[Recruiter Portal]
  R --> EV[Technical Evaluator Portal]
  A --> API[ASP.NET Core Policy Enforcement]
+ OW --> API
+ ME --> API
  CA --> API
  RE --> API
  EV --> API
  C --> API
+ G --> API
  API --> TEN[(Tenant-scoped PostgreSQL data)]
  API --> AU[(Audited access decisions)]

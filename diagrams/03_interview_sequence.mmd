@@ -1,30 +1,40 @@
+%% Updated P00-04 (2026-10-09): credit at start (D15), crash = free retake, Stage 3 own-code check (D18), suggested verdict + human verdict (D17, D26).
 sequenceDiagram
  actor Candidate
  participant UI as React SPA Portal
  participant API as ASP.NET API
  participant DB as PostgreSQL
- participant AI as FastAPI Local AI
+ participant AI as FastAPI AI Gateway
  participant Worker as Sandbox Worker
- participant Reviewer
- Candidate->>UI: Accept invitation + disclosures
- UI->>API: Create/Resume session
+ actor Evaluator
+ actor Recruiter
+ Candidate->>UI: Accept invitation + notices (+ optional presence check consent)
+ UI->>API: Onboarding, device check, practice task (free)
  API->>DB: Persist consent and session state
- API-->>UI: Stage 1
+ Candidate->>UI: Start real assessment
+ UI->>API: Start Stage 1
+ API->>DB: Consume one credit (ledger) - first start only
  Candidate->>UI: Introduction (voice or text)
  UI->>API: Save answer
- API->>AI: Generate bounded follow-up via local LLM
+ API->>AI: Bounded follow-up
  AI-->>API: Schema-validated question + model trace
  API->>DB: Persist turn and references
  API-->>UI: Stage 2 task
- Candidate->>UI: Submit code / agent actions
+ Candidate->>UI: Code + approve/reject agent steps
  UI->>API: Submit signed artifact ref
  API->>Worker: Queue isolated execution
  Worker-->>API: Deterministic tests + evidence hashes
  API->>DB: Save results / evidence
- API-->>UI: Stage 3 adaptive viva
+ alt Platform failure during session
+  API->>DB: Mark free retake on same invitation (no new credit, no expiry)
+ end
+ API-->>UI: Stage 3 explain-your-own-code
  Candidate->>UI: Explain submitted solution
  API->>AI: Follow-up grounded in evidence
  AI-->>API: Question + cited evidence IDs
- API->>DB: Persist transcript, scoring proposals
- Reviewer->>API: Examine evidence and record decision
- API->>DB: Immutable human review audit
+ API->>AI: Score proposals + suggested verdict (cited, with uncertainty)
+ API->>DB: Persist transcript, proposals, NOT_ASSESSED where no evidence
+ Evaluator->>API: Approve / amend / NOT_ASSESSED per skill (reason required)
+ API->>AI: Draft Decision Brief (Hiring Assistant)
+ Recruiter->>API: Confirm or override suggested verdict with reason
+ API->>DB: Immutable human decision audit

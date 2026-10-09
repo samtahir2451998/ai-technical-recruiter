@@ -1,11 +1,19 @@
+%% Updated P00-04 (2026-10-09): hosting per ADR-0011 (proposed). Dev laptop: PostgreSQL and Ollama bound to localhost only.
 flowchart LR
- Browser[Candidate / Recruiter / Admin Browser] --> CF[Cloudflare Workers Static Assets: React SPA]
- CF -.HTTPS API calls.-> Edge[Public API reverse proxy / WAF / rate limits]
- Edge --> API[ASP.NET Core 10 API + SignalR]
- API --> DB[(Private PostgreSQL)]
- API --> AI[Private FastAPI + Local LLM and STT/TTS]
+ Browser[Candidate / Staff / Guest reviewer browser] --> CF[Cloudflare Workers Static Assets: React SPA]
+ CF -.HTTPS API calls.-> Edge[Public API endpoint / WAF / rate limits]
+ subgraph Railway[Railway project - proposed]
+  API[ASP.NET Core 10 API + SignalR]
+  DB[(Private PostgreSQL)]
+  AI[Private FastAPI AI gateway]
+  Q[Queue / Outbox]
+ end
+ Edge --> API
+ API --> DB
+ API --> AI
+ AI -.prod adapter per ADR-0004, owner approval.-> LLMP[Model provider or self-hosted model]
  API --> Store[(Encrypted Artifact Store)]
- API --> Q[Queue / Outbox]
- Q --> Exec[Isolated non-root assessment workers]
+ API --> Q
+ Q --> Exec[Isolated assessment workers - placement per ADR-0005]
  Exec --> Store
  Exec --> Q

@@ -1,20 +1,27 @@
+%% Updated P00-04 (2026-10-09): credit consumed on entering Stage1; platform failure gives free retake (D15); human verdict outcomes (D17).
 stateDiagram-v2
  [*] --> Invited
  Invited --> Onboarding : token validated
- Onboarding --> Stage1 : notice/consent validated
+ Invited --> Expired : invite deadline
+ Onboarding --> Practice : notices/consent validated
+ Practice --> Stage1 : candidate starts real assessment (credit consumed once)
+ Onboarding --> Withdrawn : candidate withdraws
  Stage1 --> Stage2 : introduction complete
  Stage2 --> Stage3 : verified submission/timeout
  Stage3 --> AwaitingReview : technical viva complete
- AwaitingReview --> Reviewed : human decision
- Reviewed --> Archived : retention process
- Invited --> Expired : invite deadline
- Onboarding --> Withdrawn : candidate withdraws
  Stage1 --> Paused : disconnect/accessibility pause
- Stage2 --> Paused : infrastructure interruption
- Stage3 --> Paused : LLM/STT failure
- Paused --> Stage1 : resume to Stage1
- Paused --> Stage2 : resume to Stage2
- Paused --> Stage3 : resume to Stage3
- Paused --> Withdrawn : withdrawal
+ Stage2 --> Paused : disconnect
+ Stage3 --> Paused : disconnect
+ Paused --> Stage1 : resume
+ Paused --> Stage2 : resume
+ Paused --> Stage3 : resume
+ Paused --> Withdrawn : withdrawal (no refund)
+ Stage1 --> PlatformFailed : our infrastructure failure
+ Stage2 --> PlatformFailed : sandbox/AI outage
+ Stage3 --> PlatformFailed : LLM/STT outage
+ PlatformFailed --> Practice : free retake, same credit, no expiry
+ AwaitingReview --> EvaluatorReviewed : evaluator confirms skills
  AwaitingReview --> Inconclusive : insufficient evidence
- Inconclusive --> Reviewed : human confirmation
+ Inconclusive --> EvaluatorReviewed : human confirmation
+ EvaluatorReviewed --> Decided : recruiter confirms/overrides AI suggested verdict
+ Decided --> Archived : retention process
