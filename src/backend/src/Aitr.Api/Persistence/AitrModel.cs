@@ -9,6 +9,7 @@ internal static class AitrModel
     public static ModelSources Sources { get; } = new(
     [
         typeof(Aitr.Modules.IdentityTenant.IdentityTenantModuleMarker).Assembly,
+        typeof(Aitr.Modules.Audit.AuditModuleMarker).Assembly,
     ]);
 
     public static Assembly MigrationsAssembly => typeof(AitrModel).Assembly;

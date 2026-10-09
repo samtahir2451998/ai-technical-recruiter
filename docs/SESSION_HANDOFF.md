@@ -56,6 +56,12 @@ Total: 38 pilot screens + 1 state. Briefs: `docs/CLAUDE_DESIGN_V2_BRIEF.md`, `do
 - CI: postgres now pulled from ECR Public mirror (PR #126); new `frontend` job.
 - **Next:** Phase 2 (sign-in, memberships, permissions) — this unlocks the portal shells.
 
+## Update 2026-10-10 (night): Phase 2 PR 1 — staff access (P02-01, 02, 03, 04, 05, 08)
+- ADR-0012: ASP.NET Core Identity (custom store over app_users, passwordless), 6-digit email codes (hashed, single use, lockout), `__Host-aitr` cookie (Strict, 12 h / 30 d remember), CSRF header, CORS allow-list, rate limits, tenant access filter (404 non-member, 403 missing permission, audited), PostgreSQL RLS second lock, append-only audit_events/auth_events.
+- Screens built: Sign up (A1), Sign in (A2), Create workspace (A3), Join request waiting (A4), Welcome/invitations, Team (2a: team, invite, roles, review toggle, disable/remove, seats, join requests).
+- Dev: `Auth:CodeHmacKey` in API user secrets; dev emails go to `%TEMP%\aitr-mail` (no real sending); migration applied to aitr_dev. Run API `dotnet run --project src/backend/src/Aitr.Api --launch-profile https`, frontend `npx vite` (proxies /api to https://localhost:7160).
+- **Next:** PR 2 — P02-06 candidate invitation + code, P02-07 onboarding/consent versions, P02-09 cross-tenant/permission suite; then close Phase 2 milestone.
+
 ## How to work with this owner (also in memory)
 - Plain language, bullets/tables, direct answers, costs in PKR.
 - Stand-out = **more agentic** than competitors; never copy competitor screens/workflows.

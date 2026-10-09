@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
-import { SessionProvider, type Session } from '../auth/session';
+import { portalsFor, SessionProvider, type Session } from '../auth/session';
 import { StatusChip } from '../components/ui/StatusChip';
 import { AppRoutes } from './AppRoutes';
 
@@ -15,7 +15,10 @@ function renderAt(path: string, session: Session | null = null) {
   );
 }
 
-const recruiterInAcme: Session = { userId: 'u1', tenantId: 'acme', portals: ['recruiter'] };
+const recruiterInAcme: Session = {
+  userId: 'u1',
+  workspaces: [{ tenantId: 'acme', tenantName: 'Acme', role: 'Member', portals: ['recruiter'] }],
+};
 
 describe('portal route guards', () => {
   it.each([
@@ -48,6 +51,21 @@ describe('portal route guards', () => {
     renderAt('/org/acme/recruiter/candidates', recruiterInAcme);
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Candidates/ })).toHaveAttribute('aria-current', 'page');
+  });
+});
+
+describe('role to portal mapping (mirrors server permissions)', () => {
+  it('gives Owners admin, recruiter and evaluator; Evaluators only evaluator', () => {
+    expect(portalsFor({ role: 'Owner', canReviewScores: true })).toEqual(['admin', 'recruiter', 'evaluator']);
+    expect(portalsFor({ role: 'Evaluator', canReviewScores: true })).toEqual(['evaluator']);
+    expect(portalsFor({ role: 'Member', canReviewScores: false })).toEqual(['recruiter']);
+    expect(portalsFor({ role: 'Member', canReviewScores: true })).toEqual(['recruiter', 'evaluator']);
+  });
+
+  it('blocks an Evaluator from the admin team page', () => {
+    const evaluator: Session = { userId: 'u2', workspaces: [{ tenantId: 'acme', tenantName: 'Acme', role: 'Evaluator', portals: ['evaluator'] }] };
+    renderAt('/org/acme/admin/team', evaluator);
+    expect(screen.getByRole('heading', { name: /don't have access/i })).toBeInTheDocument();
   });
 });
 

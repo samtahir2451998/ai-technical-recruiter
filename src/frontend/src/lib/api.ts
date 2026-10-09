@@ -1,0 +1,62 @@
+/**
+ * Minimal API client. In development Vite proxies /api to the local ASP.NET API (same origin, so the
+ * __Host- session cookie works). In production VITE_PUBLIC_API_BASE_URL points at the API on the same site.
+ * Cookies are sent with every call; state-changing calls add the anti-forgery header the API requires.
+ */
+const base = (import.meta.env.VITE_PUBLIC_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ?? '';
+
+export class ApiError extends Error {
+  constructor(
+    public readonly status: number,
+    message: string,
+    public readonly fieldErrors: Record<string, string[]> = {},
+  ) {
+    super(message);
+  }
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (method !== 'GET') headers['X-AITR-CSRF'] = '1';
+
+  const res = await fetch(base + path, {
+    method,
+    headers,
+    credentials: 'include',
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (res.status === 204 || res.status === 202) return undefined as T;
+  const data = res.headers.get('content-type')?.includes('json') ? await res.json() : undefined;
+  if (!res.ok) {
+    const fields = (data?.errors ?? {}) as Record<string, string[]>;
+    const first = Object.values(fields)[0]?.[0];
+    throw new ApiError(res.status, first ?? data?.detail ?? data?.title ?? 'Something went wrong. Please try again.', fields);
+  }
+  return data as T;
+}
+
+export const api = {
+  get: <T>(path: string) => request<T>('GET', path),
+  post: <T = void>(path: string, body?: unknown) => request<T>('POST', path, body ?? {}),
+  patch: <T = void>(path: string, body: unknown) => request<T>('PATCH', path, body),
+  del: <T = void>(path: string) => request<T>('DELETE', path),
+};
+
+export interface MyMembership {
+  membershipId: string;
+  tenantId: string;
+  tenantName: string;
+  role: 'Owner' | 'Member' | 'Evaluator';
+  canReviewScores: boolean;
+  status: 'Invited' | 'Active' | 'Disabled';
+}
+
+export interface Me {
+  id: string;
+  email: string;
+  displayName: string | null;
+  memberships: MyMembership[];
+  joinRequests: { joinRequestId: string; tenantId: string; tenantName: string; status: string; createdAt: string }[];
+  domainWorkspace: { tenantId: string; name: string } | null;
+}

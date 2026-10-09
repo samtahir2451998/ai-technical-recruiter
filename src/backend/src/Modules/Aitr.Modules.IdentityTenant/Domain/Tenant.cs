@@ -7,5 +7,19 @@ public sealed class Tenant
 
     public required string Name { get; set; }
 
+    /// <summary>Company email domain (null for personal-email sign-ups). Same-domain users may ask to join; an Owner approves (D21).</summary>
+    public string? EmailDomain { get; set; }
+
+    /// <summary>Paid team seats included (Owners + Members). Evaluators are free (D13/D14). Billing sets this later.</summary>
+    public int SeatLimit { get; set; } = 5;
+
+    public string Status { get; set; } = TenantStatus.Active;
+
     public DateTimeOffset CreatedAt { get; init; }
+}
+
+public static class TenantStatus
+{
+    public const string Active = "Active";
+    public const string Suspended = "Suspended";
 }

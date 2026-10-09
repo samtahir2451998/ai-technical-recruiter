@@ -10,6 +10,8 @@ import sys
 GLOBAL_TABLES = {
     "tenants": "the tenant root itself",
     "app_users": "login identity; tenant access only via user_memberships",
+    "email_codes": "one-time sign-in codes; exist before any session or tenant (ADR-0012)",
+    "auth_events": "sign-in and access events that belong to no workspace; append-only (ADR-0012)",
     "competencies": "platform skill catalog",
     "rubric_versions": "platform rubric catalog (versioned, immutable)",
     "scenario_versions": "immutable version of a scenario; tenancy inherited from scenarios.tenant_id (NULL = platform)",
