@@ -51,3 +51,4 @@ Npgsql.EntityFrameworkCore.PostgreSQL (NuGet),10.0.3,https://www.nuget.org/packa
 Microsoft.EntityFrameworkCore.Relational (NuGet),10.0.12,https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Relational,MIT (dotnet/efcore),NA,OK,Backend,2026-10-09,added in P01-03
 Microsoft.EntityFrameworkCore.Design (NuGet),10.0.12,https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Design,MIT (dotnet/efcore),NA,OK,Backend,2026-10-09,design-time only (PrivateAssets)
 dotnet-ef (local tool),10.0.12,https://www.nuget.org/packages/dotnet-ef,MIT (dotnet/efcore),NA,DEV_TOOL,Backend,2026-10-09,migrations CLI via src/backend/dotnet-tools.json
+Microsoft.AspNetCore.Mvc.Testing (NuGet),10.0.12,https://www.nuget.org/packages/Microsoft.AspNetCore.Mvc.Testing,MIT (dotnet/aspnetcore),NA,OK,QA,2026-10-09,test host; added in P01-06
