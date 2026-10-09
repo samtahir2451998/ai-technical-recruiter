@@ -159,7 +159,7 @@ Billing permission is a separate flag on a Company Admin membership, not a separ
 | Price (billed yearly) | $149/mo | $599/mo | $1,499/mo | Public "from" price |
 | Candidate assessments / year | 60 | 300 | 900 | Custom |
 | Extra assessment | $35 | $30 | $25 | Custom |
-| Team seats included | 3 | 10 | 25 | Custom |
+| Team seats included | 5 | 20 | 50 | Custom |
 | Extra team seat | $8.99/month | $8.99/month | $8.99/month | Custom |
 | Evaluators and guest reviewers | Free | Free | Free | Free |
 | Typed interview + .NET/SQL tasks + proof report | ✔ | ✔ | ✔ | ✔ |
