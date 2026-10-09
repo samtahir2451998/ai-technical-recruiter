@@ -41,7 +41,7 @@ Owner = project owner (samtahir2451998). "Owner + counsel" = needs qualified leg
 | D04 Qwen checkpoint license | Dev model decided (qwen3.5:4b, Apache-2.0); production open | Owner | ADR-0004 |
 | D05 TTS voice license | Open | Owner | — |
 | D06 Sandbox isolation | Open — needs isolation design review | Owner + security reviewer | ADR-0005 |
-| D07 Candidate account vs invitation | Open | Owner (Claude proposes in P00-06) | — |
+| D07 Candidate account vs invitation | **Decided 2026-10-09:** no candidate password account in pilot; invitation link + one-time email code on first open and new devices (THREAT_MODEL.md section 5) | Owner | — |
 | D08 Consent/camera default | Decided via D18 | Owner + counsel | ADR-0007 |
 | D09 Object storage | Open | Owner | — |
 | D10 Billing/ATS scope | Proposed (webhooks + billing interface) | Owner | ADR-0008 |
