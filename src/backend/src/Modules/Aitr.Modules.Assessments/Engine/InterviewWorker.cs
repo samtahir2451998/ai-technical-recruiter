@@ -270,7 +270,8 @@ internal sealed partial class InterviewWorker(GenerationQueue queue, IServiceSco
             AiOutcome.Ok => new Generated(result.Output!.Value.GetProperty("question").GetString()!,
                 "You said: \u201c" + result.Output.Value.GetProperty("about").GetString() + "\u201d", Ref(result)),
             AiOutcome.Unavailable => new Unavailable(),
-            _ => new NotAssessed("The Interview Agent could not write an acceptable question, so this part was left out."),
+            // The agent's own question failed its checks: keep the conversation going with a standard question (no quote, nothing guessed).
+            _ => new Generated(InterviewContent.ConversationFallback(turn), null, $"content:{InterviewContent.Version}:S1-FB-{turn}"),
         };
     }
 

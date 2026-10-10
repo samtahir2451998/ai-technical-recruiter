@@ -122,7 +122,7 @@ internal sealed partial class HttpAiGateway : IAiGateway
         }
     }
 
-    public async Task<SpeechResult> TranscribeAsync(byte[] audio, string contentType, string? language, CancellationToken cancellationToken = default)
+    public async Task<SpeechResult> TranscribeAsync(byte[] audio, string contentType, string? language, string? hint = null, CancellationToken cancellationToken = default)
     {
         if (_options.Key.Length == 0)
         {
@@ -135,6 +135,11 @@ internal sealed partial class HttpAiGateway : IAiGateway
             using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = new ByteArrayContent(audio) };
             request.Content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(contentType);
             request.Headers.Add("X-AITR-AI-Key", _options.Key);
+            if (hint is { Length: > 0 })
+            {
+                // a header, not the URL, so it never appears in access logs; percent-encoded to stay ASCII
+                request.Headers.Add("X-AITR-STT-Hint", Uri.EscapeDataString(hint.Length > 600 ? hint[..600] : hint));
+            }
             using var response = await _http.SendAsync(request, cancellationToken);
             if (response.StatusCode == HttpStatusCode.UnprocessableEntity)
             {

@@ -93,6 +93,7 @@ def test_retries_are_bounded_and_failure_is_reported_never_guessed(tmp_path):
     assert r.status_code == 502 and model.calls == 3
     inv = r.json()["detail"]["invocation"]
     assert (inv["outcome"], inv["attempts"]) == ("invalid_output", 3)
+    assert inv["problem_kinds"] == ["schema"]  # the reason category is kept; the refused text never is
 
 
 def test_an_outage_is_not_retried(tmp_path):

@@ -102,6 +102,8 @@ class InvocationRecord(_Strict):
     input_tokens: int | None = None
     output_tokens: int | None = None
     latency_ms: int
+    #: Why the attempts were refused, as fixed categories only (e.g. "schema", "quote") — never the text itself.
+    problem_kinds: list[str] = []
 
 
 class GenerateStructuredResponse(_Strict):

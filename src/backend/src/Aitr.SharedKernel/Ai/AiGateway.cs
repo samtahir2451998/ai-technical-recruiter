@@ -13,8 +13,9 @@ public interface IAiGateway
     /// <summary>Asks the AI service to load the model now (e.g. when an interview starts). Never throws; returns readiness.</summary>
     Task<bool> WarmUpAsync(CancellationToken cancellationToken = default);
 
-    /// <summary>P04-06: speech to text. The audio is passed through in memory and never stored.</summary>
-    Task<SpeechResult> TranscribeAsync(byte[] audio, string contentType, string? language, CancellationToken cancellationToken = default);
+    /// <summary>P04-06: speech to text. The audio is passed through in memory and never stored. <paramref name="hint"/> is the
+    /// role and question being answered, so technical words (async, PostgreSQL…) are recognised; it is never logged.</summary>
+    Task<SpeechResult> TranscribeAsync(byte[] audio, string contentType, string? language, string? hint = null, CancellationToken cancellationToken = default);
 }
 
 public enum SpeechOutcome

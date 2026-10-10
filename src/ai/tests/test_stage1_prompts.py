@@ -88,3 +88,14 @@ def test_conversation_turn_must_quote_the_candidate_not_the_interviewer():
     assert r.status_code == 200 and model.calls == 2
     assert "candidate_answers" not in model.seen[0].messages[1].content  # guard-only input never reaches the prompt
     assert r.json()["output"]["question"].startswith("Nice.")
+
+
+def test_quote_check_ignores_punctuation_from_speech_but_not_words():
+    answer = "The tricky bit was invalidation, when an order changes we delete the key. We used a cache."
+    variables = {"role": "Backend", "turn": "3", "turns": "3", "conversation": "Candidate: " + answer, "candidate_answers": answer}
+    own_words = {"about": "That's a great result", "question": "How did you measure it?"}
+    part_of_a_word = {"about": "ache", "question": "Why that choice?"}  # inside "cache", not a word the candidate said
+    dropped_comma_and_quoted = {"about": "\"invalidation when an order changes\"", "question": "How did you test the invalidation?"}
+    r, model = run("interview.conversation", variables, own_words, part_of_a_word, dropped_comma_and_quoted)
+    assert r.status_code == 200 and model.calls == 3
+    assert r.json()["output"]["question"] == "How did you test the invalidation?"

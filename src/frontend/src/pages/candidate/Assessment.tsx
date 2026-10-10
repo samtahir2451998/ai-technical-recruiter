@@ -23,7 +23,9 @@ function formatTime(total: number) {
 /** Visible countdown for the timed stage; the server is the source of truth (it closes the stage itself). */
 function StageTimer({ secondsLeft, paused }: { secondsLeft: number; paused: boolean }) {
   const [left, setLeft] = useState(secondsLeft);
-  useEffect(() => setLeft(secondsLeft), [secondsLeft]);
+  useEffect(() => {
+    setLeft(secondsLeft);
+  }, [secondsLeft]);
   useEffect(() => {
     if (paused) return;
     const id = window.setInterval(() => setLeft((s) => Math.max(0, s - 1)), 1000);
@@ -262,8 +264,8 @@ type VoicePhase = 'speaking' | 'listening' | 'review' | 'retry' | 'error';
  * detected from silence, the speech becomes text, and a clear answer is sent automatically after a short countdown.
  * Unclear speech is never sent without the candidate checking it. Typing is always one tap away.
  */
-function VoiceComposer({ item, busy, onSubmit, onSkip, onType }: {
-  item: AssessmentItem; busy: boolean; onSubmit: (text: string) => void; onSkip: () => void; onType: (text?: string) => void;
+function VoiceComposer({ item, intro, busy, onSubmit, onSkip, onType }: {
+  item: AssessmentItem; intro?: string; busy: boolean; onSubmit: (text: string) => void; onSkip: () => void; onType: (text?: string) => void;
 }) {
   const listener = useListener();
   const [phase, setPhase] = useState<VoicePhase>('speaking');
@@ -271,6 +273,7 @@ function VoiceComposer({ item, busy, onSubmit, onSkip, onType }: {
   const [countdown, setCountdown] = useState(VOICE.autoSendSeconds);
   const [error, setError] = useState<string | null>(null);
   const run = useRef(0);
+  const greeted = useRef(false); // the greeting is spoken once, before the first question
 
   const turn = useCallback(async (withQuestion: boolean) => {
     const id = ++run.current;
@@ -278,7 +281,9 @@ function VoiceComposer({ item, busy, onSubmit, onSkip, onType }: {
     setError(null);
     if (withQuestion && item.question) {
       setPhase('speaking');
-      await speak(item.question);
+      const withIntro = intro && !greeted.current;
+      greeted.current = true;
+      await speak(withIntro ? `${intro} ${item.question}` : item.question);
       if (id !== run.current) return;
     }
     setPhase('listening');
@@ -297,7 +302,7 @@ function VoiceComposer({ item, busy, onSubmit, onSkip, onType }: {
       setError(e instanceof ApiError ? e.message : 'The microphone is not available. You can type your answer instead.');
       setPhase('error');
     }
-  }, [item.id, item.question, listener]);
+  }, [item.id, item.question, intro, listener]);
 
   useEffect(() => {
     void turn(true);
@@ -373,12 +378,14 @@ function VoiceComposer({ item, busy, onSubmit, onSkip, onType }: {
 }
 
 /** One open question: voice or typed, per mode and question type. */
-function Answer({ item, mode, onAssessment, onError }: {
-  item: AssessmentItem; mode: AnswerMode; onAssessment: (a: AssessmentState) => void; onError: (m: string | null) => void;
+function Answer({ item, intro, mode, onAssessment, onError }: {
+  item: AssessmentItem; intro?: string; mode: AnswerMode; onAssessment: (a: AssessmentState) => void; onError: (m: string | null) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [typing, setTyping] = useState<{ text?: string } | null>(null);
-  useEffect(() => setTyping(null), [item.id]);
+  useEffect(() => {
+    setTyping(null);
+  }, [item.id]);
   const url = `/api/v1/candidate/assessment/items/${item.id}`;
 
   const act = useCallback(async (path: string, body?: unknown) => {
@@ -396,7 +403,7 @@ function Answer({ item, mode, onAssessment, onError }: {
   const skip = useCallback(() => void act('/skip'), [act]);
 
   if (mode === 'voice' && !item.writtenAnswer && !typing) {
-    return <VoiceComposer key={item.id} item={item} busy={busy} onSubmit={submit} onSkip={skip} onType={(text) => setTyping({ text })} />;
+    return <VoiceComposer key={item.id} item={item} intro={intro} busy={busy} onSubmit={submit} onSkip={skip} onType={(text) => setTyping({ text })} />;
   }
   return (
     <div className="space-y-2">
@@ -434,7 +441,9 @@ export function Assessment() {
     return () => document.removeEventListener('visibilitychange', onVisibility);
   }, [assessment?.started, assessment?.state, assessment?.currentItemId]);
 
-  useEffect(() => bottom.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), [assessment?.currentItemId, assessment?.items.length]);
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [assessment?.currentItemId, assessment?.items.length]);
 
   async function run(fn: () => Promise<AssessmentState>) {
     setBusy(true);
@@ -479,6 +488,9 @@ export function Assessment() {
   const stageItems = assessment.items.filter((i) => i.stage === assessment.stage);
   const firstName = assessment.candidateName?.split(' ')[0];
   const conversational = assessment.stage !== 2;
+  const greeting = `Hi${firstName ? ` ${firstName}` : ''}, I'm the Interview Agent${assessment.companyName ? ` for ${assessment.companyName}` : ''}. `
+    + `I'll ask you a few questions about your experience — just answer naturally${mode === 'voice' ? ', out loud' : ''}. A person at the company makes every decision.`;
+  const firstQuestion = stageItems[0];
 
   return (
     <div className="max-w-3xl space-y-6">
@@ -512,10 +524,7 @@ export function Assessment() {
       {conversational ? (
         <section aria-label="Conversation with the Interview Agent" className="space-y-4">
           {assessment.stage === 1 && (
-            <AgentBubble>
-              Hi{firstName ? ` ${firstName}` : ''}, I'm the Interview Agent{assessment.companyName ? ` for ${assessment.companyName}` : ''}. I'll ask you a few
-              questions about your experience — just answer naturally{mode === 'voice' ? ', out loud' : ''}. A person at the company makes every decision.
-            </AgentBubble>
+            <AgentBubble>{greeting}</AgentBubble>
           )}
           {stageItems.map((i) => (
             <div key={i.id} className="space-y-3">
@@ -528,7 +537,7 @@ export function Assessment() {
               {i.status === 'Answered' && i.answer && <CandidateBubble>{i.answer}</CandidateBubble>}
               {i.status !== 'Answered' && i.status !== 'Open' && i.status !== 'Generating' && <CandidateBubble muted>{statusLabel[i.status].label}{i.note ? ` — ${i.note}` : ''}</CandidateBubble>}
               {i.id === current?.id && i.status === 'Open' && (
-                <div className="pl-12"><Answer item={i} mode={mode} onAssessment={setAssessment} onError={setError} /></div>
+                <div className="pl-12"><Answer item={i} intro={assessment.stage === 1 && i.id === firstQuestion?.id ? greeting : undefined} mode={mode} onAssessment={setAssessment} onError={setError} /></div>
               )}
             </div>
           ))}

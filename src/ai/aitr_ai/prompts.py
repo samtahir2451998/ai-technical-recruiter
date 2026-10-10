@@ -73,6 +73,12 @@ def _norm(text: str) -> str:
     return " ".join(text.lower().split())
 
 
+def _words(text: str) -> str:
+    """Words only, for quote checks: case, spacing, punctuation and quote marks are ignored, so a spoken answer whose
+    transcript has a comma the model dropped still matches. The words themselves and their order must be identical."""
+    return " ".join(re.sub(r"[\W_]+", " ", text.lower()).split())
+
+
 class Guards(BaseModel):
     """Rules enforced in code after schema validation — the model is never trusted for these (benchmark P03-09)."""
 
@@ -102,11 +108,12 @@ class Guards(BaseModel):
                 found.append(f"{self.grounding.field} cites lines that do not exist in the input: "
                              + ", ".join("L" + n for n in missing) + ". Cite only lines that are shown.")
         for rule in self.verbatim:
-            source = _norm(values.get(rule.source_variable, ""))
+            source = f" {_words(values.get(rule.source_variable, ''))} "
             for quote in _at_path(output, rule.field):
-                q = _norm(str(quote))
-                if len(q) < rule.min_chars or q not in source:
-                    found.append(f"{rule.field} must quote the input word for word; not found: {str(quote)[:80]!r}")
+                q = _words(str(quote))
+                if len(q) < rule.min_chars or f" {q} " not in source:  # whole words: "ache" is not inside "cache"
+                    found.append(f"{rule.field} must be a short phrase copied exactly from the candidate's own words, "
+                                 f"not your words; not found: {str(quote)[:80]!r}")
         strings = _strings(output)  # nested fields too (e.g. items inside a list)
         texts = " ".join(strings)
         hits = [t for t in self.forbidden_terms if re.search(rf"(?<!\w){re.escape(t)}(?!\w)", texts, re.IGNORECASE)]

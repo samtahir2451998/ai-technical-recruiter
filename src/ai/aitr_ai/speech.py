@@ -23,6 +23,23 @@ MAX_AUDIO_BYTES = 10 * 1024 * 1024  # ~10 min of Opus speech; more is refused, n
 MAX_SECONDS = 300
 LOW_SEGMENT_CONFIDENCE = 0.55
 NO_SPEECH_THRESHOLD = 0.6
+MAX_HINT_CHARS = 600
+
+# Spelling hints so spoken technical words come out right ("async", not "asin"). Whisper uses this only as context for
+# the expected vocabulary; it is not added to the transcript.
+TECH_VOCABULARY = (
+    "Technical interview. Terms: async, await, Task, CancellationToken, thread pool, deadlock, C#, .NET, ASP.NET Core, "
+    "EF Core, LINQ, Entity Framework, SignalR, middleware, dependency injection, REST API, gRPC, GraphQL, JSON, OAuth, JWT, "
+    "SQL, PostgreSQL, SQL Server, MySQL, MongoDB, Redis, Kafka, RabbitMQ, Elasticsearch, index, query plan, transaction, "
+    "Docker, Kubernetes, CI/CD, GitHub Actions, Azure, AWS, GCP, microservices, caching, latency, throughput, "
+    "React, TypeScript, JavaScript, Node.js, Python, Java, Go, unit tests, integration tests, refactoring."
+)
+
+
+def build_prompt(hint: str | None) -> str:
+    """Vocabulary + the role and question being answered (the context a human listener would have)."""
+    hint = " ".join((hint or "").split())[:MAX_HINT_CHARS]
+    return f"{TECH_VOCABULARY} {hint}".strip()
 
 
 class TranscriptSegment(BaseModel):
@@ -46,7 +63,7 @@ class TranscriptResult(BaseModel):
 class Transcriber(Protocol):
     name: str
 
-    async def transcribe(self, audio: bytes, language: str | None = None) -> TranscriptResult: ...
+    async def transcribe(self, audio: bytes, language: str | None = None, hint: str | None = None) -> TranscriptResult: ...
 
 
 class TranscriptionError(Exception):
@@ -67,6 +84,11 @@ def _add_nvidia_dll_dirs() -> None:
     environment) loadable — nothing is installed system-wide."""
     if sys.platform != "win32":
         return
+    # Optional: an existing CUDA 12 runtime folder (e.g. the one Ollama ships) instead of the large wheels.
+    extra = os.environ.get("AITR_AI_CUDA_DLL_DIR")
+    if extra and os.path.isdir(extra):
+        os.add_dll_directory(extra)
+        os.environ["PATH"] = extra + os.pathsep + os.environ.get("PATH", "")
     for package in ("nvidia.cublas", "nvidia.cudnn", "nvidia.cuda_nvrtc"):
         try:
             spec = importlib.util.find_spec(package)
@@ -120,22 +142,22 @@ class WhisperTranscriber:
             self._model = WhisperModel(self._model_dir, device="cpu", compute_type="int8")
             self.device_used = "cpu/int8 (gpu failed)"
 
-    def _run(self, audio: bytes, language: str | None) -> TranscriptResult:
+    def _run(self, audio: bytes, language: str | None, prompt: str) -> TranscriptResult:
         try:
-            return self._run_once(audio, language)
+            return self._run_once(audio, language, prompt)
         except RuntimeError as exc:
             if "cuda" not in str(exc).lower() and "cublas" not in str(exc).lower() and "cudnn" not in str(exc).lower():
                 raise
             if self.device_used and self.device_used.startswith("cpu"):
                 raise
             self._fall_back_to_cpu()
-            return self._run_once(audio, language)
+            return self._run_once(audio, language, prompt)
 
-    def _run_once(self, audio: bytes, language: str | None) -> TranscriptResult:
+    def _run_once(self, audio: bytes, language: str | None, prompt: str) -> TranscriptResult:
         model = self._load()
         try:
             raw_segments, info = model.transcribe(io.BytesIO(audio), language=language, vad_filter=True, beam_size=5,
-                                                  condition_on_previous_text=False)
+                                                  condition_on_previous_text=False, initial_prompt=prompt)
             if info.duration > MAX_SECONDS:
                 raise TranscriptionError(f"recordings can be up to {MAX_SECONDS // 60} minutes")
             segments = [TranscriptSegment(start=s.start, end=s.end, text=s.text, confidence=round(math.exp(s.avg_logprob), 3))
@@ -150,9 +172,13 @@ class WhisperTranscriber:
             raise TranscriptionError("the recording could not be read") from exc
         return summarise(segments, info.duration, info.language, round(info.language_probability, 3))
 
-    async def transcribe(self, audio: bytes, language: str | None = None) -> TranscriptResult:
+    async def warm_up(self) -> None:
+        """Load the speech model now (it takes ~10 s the first time) so the first spoken answer is not slow."""
+        await asyncio.to_thread(self._load)
+
+    async def transcribe(self, audio: bytes, language: str | None = None, hint: str | None = None) -> TranscriptResult:
         async with self._run_lock:
-            return await asyncio.to_thread(self._run, audio, language)
+            return await asyncio.to_thread(self._run, audio, language, build_prompt(hint))
 
 
 @dataclass
@@ -163,7 +189,7 @@ class StubTranscriber:
     text: str = "This is a test answer."
     confidence: float = 0.92
 
-    async def transcribe(self, audio: bytes, language: str | None = None) -> TranscriptResult:
+    async def transcribe(self, audio: bytes, language: str | None = None, hint: str | None = None) -> TranscriptResult:
         if not audio:
             raise TranscriptionError("the recording is empty")
         segment = TranscriptSegment(start=0.0, end=2.0, text=self.text, confidence=self.confidence)
