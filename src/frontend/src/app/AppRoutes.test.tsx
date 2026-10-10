@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { portalsFor, SessionProvider, type Session } from '../auth/session';
 import { StatusChip } from '../components/ui/StatusChip';
-import { AppRoutes } from './AppRoutes';
+import { AppRoutes, phaseFor } from './AppRoutes';
 
 function renderAt(path: string, session: Session | null = null) {
   return render(
@@ -75,6 +75,14 @@ describe('role to portal mapping (mirrors server permissions)', () => {
     const evaluator: Session = { userId: 'u2', workspaces: [{ tenantId: 'acme', tenantName: 'Acme', role: 'Evaluator', portals: ['evaluator'] }] };
     renderAt('/org/acme/admin/team', evaluator);
     expect(screen.getByRole('heading', { name: /don't have access/i })).toBeInTheDocument();
+  });
+});
+
+describe('not-built placeholders', () => {
+  it('name the phase that really builds each screen, never a finished one', () => {
+    expect(phaseFor('admin', 'billing')).toBe('Phase 9');
+    expect(phaseFor('recruiter', 'sessions')).toBe('Phase 4');
+    expect(phaseFor('platform', 'companies')).toBe('Phase 10');
   });
 });
 
