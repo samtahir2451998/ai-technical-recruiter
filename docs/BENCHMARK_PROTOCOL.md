@@ -1,6 +1,6 @@
 # Local model benchmark protocol (P00-07, 2026-10-09)
 
-**Purpose:** decide, with measured evidence, whether the local model is good and fast enough for the interview stages (D01, D04, ADR-0004). This document is the **protocol only**. It is executed in **P03-09** after the AI gateway exists. **No result in this file is measured yet.** The single smoke prompt on 2026-10-09 (36 tokens, ~13.5 tok/s, 60.4 s wall including cold load) is not a benchmark.
+**Purpose:** decide, with measured evidence, whether the local model is good and fast enough for the interview stages (D01, D04, ADR-0004). This document is the **protocol only**. It is executed in **P03-09** after the AI gateway exists. **No result in this file is measured.** First execution: `docs/benchmarks/P03-09_LOCAL_BENCHMARK_2026-10-10.md`. The single smoke prompt on 2026-10-09 (36 tokens, ~13.5 tok/s, 60.4 s wall including cold load) is not a benchmark.
 
 ## 1. Hardware under test (recorded 2026-10-09)
 | Item | Value |

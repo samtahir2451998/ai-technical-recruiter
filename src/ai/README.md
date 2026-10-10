@@ -44,3 +44,9 @@ Prompts and outputs are never logged — only task name, adapter, latency, token
 
 ## Tests
 `python -m pytest -q` — stub adapter + simulated Ollama; no GPU or network needed.
+
+## Golden set and benchmark (P03-08, P03-09)
+Synthetic cases in `golden/` with expectations written before running. Run against the configured model:
+`python -m aitr_ai.golden --repeats 3 --concurrency 1 2 3 --out benchmarks/<date>` → `report.json` + `results.jsonl`.
+Checks are deterministic (valid, grounded, difficulty kept, topic keyword proxy, injection resisted); human quality rating is separate.
+Latest results: `docs/benchmarks/P03-09_LOCAL_BENCHMARK_2026-10-10.md`.

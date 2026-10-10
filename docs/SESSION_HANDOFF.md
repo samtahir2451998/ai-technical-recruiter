@@ -95,3 +95,8 @@ PostgreSQL (D02); credits charged at assessment start, no refund on quit, free r
 - PR #130 merged (CI green); issues #24, #25, #27 closed; **Phase 2 milestone closed (9/9)**.
 - Follow-up branch `p02-camera-optin-ai-suggestion`: **D34 camera presence OFF by default** (Owner switches on in Admin > Policies; `PATCH /tenants/{id}/policies`, permission `policies.manage`), **D35 "AI suggestion" wording** (never "verdict"; fixed note), D33 updated (pilot agreement `docs/PILOT_AGREEMENT_DRAFT.md`, templates, one compliance check before large EU/US customers), legal summary `docs/LEGAL_QUESTION_FOR_AI_REVIEW.txt`.
 - **Next:** Phase 3 (Local AI foundation) — needs owner OK for model downloads (Ollama / Qwen) after licence checks.
+
+## Update 2026-10-10 (night 4): PHASE 3 local AI foundation
+- PRs #133 (service, contract, Ollama + stub adapters), #134 (prompt registry, validation + retry, provenance), PR 3 (golden set + benchmark). Python service in `src/ai` (FastAPI 0.141.1, pinned; CI job `ai`).
+- Benchmark (docs/benchmarks/P03-09_LOCAL_BENCHMARK_2026-10-10.md): qwen3.5:4b p95 3.5 s, 100% valid JSON, 90% grounded, **5.9% invented line citations, 86.7% injection resistance** → enforce difficulty/grounding/no-verdict in code in P04-05, then re-measure.
+- **Next:** Phase 4 (three-stage interview and voice). Voice (STT/TTS) needs model/voice licence checks + owner OK for downloads.

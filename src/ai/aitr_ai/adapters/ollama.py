@@ -64,7 +64,8 @@ class OllamaAdapter:
         return AdapterAnswer(
             output=output,
             model=ModelRef(provider=self.name, name=self._model, digest=await self._model_digest()),
-            usage=Usage(input_tokens=data.get("prompt_eval_count"), output_tokens=data.get("eval_count"), latency_ms=latency_ms),
+            usage=Usage(input_tokens=data.get("prompt_eval_count"), output_tokens=data.get("eval_count"), latency_ms=latency_ms,
+                        generation_ms=data["eval_duration"] // 1_000_000 if isinstance(data.get("eval_duration"), int) else None),
         )
 
     async def health(self) -> HealthResponse:
