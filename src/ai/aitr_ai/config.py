@@ -16,6 +16,9 @@ class Settings:
     model_license: str | None = "Apache-2.0"
     timeout_s: float = 120.0
     keep_alive: str = "30m"
+    #: Local speech-to-text model folder (faster-whisper format). Empty = speech-to-text off.
+    stt_model_dir: str = "models/whisper-large-v3-turbo"
+    stt_device: str = "auto"
     #: Exposes /docs and /openapi.json. Development only.
     docs: bool = False
     #: JSON-lines file for invocation metadata (P03-07). Never contains prompt or output text. Empty = log lines only.
@@ -34,6 +37,8 @@ class Settings:
             model_license=os.environ.get("AITR_AI_MODEL_LICENSE", "Apache-2.0") or None,
             timeout_s=float(os.environ.get("AITR_AI_TIMEOUT_S", "120")),
             keep_alive=os.environ.get("AITR_AI_KEEP_ALIVE", "30m"),
+            stt_model_dir=os.environ.get("AITR_AI_STT_MODEL_DIR", "models/whisper-large-v3-turbo"),
+            stt_device=os.environ.get("AITR_AI_STT_DEVICE", "auto"),
             docs=os.environ.get("AITR_AI_DOCS", "") == "1",
             invocation_log=os.environ.get("AITR_AI_INVOCATION_LOG") or None,
         )

@@ -15,6 +15,7 @@ Needs Ollama running locally with `qwen3.5:4b` (Apache-2.0). Set `AITR_AI_ADAPTE
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/health` | Service and model reachability |
+| POST | `/v1/transcribe?language=` | Raw audio body (webm/ogg/mp4/wav) → text, language, confidence, `low_confidence`; audio kept in memory only |
 | POST | `/v1/warmup` | Load the model now (called when an interview starts); Ollama keeps it loaded `AITR_AI_KEEP_ALIVE` (30m) |
 | GET | `/v1/model` | Model name, digest, licence, context size (provenance) |
 | POST | `/v1/generate-structured` | Messages + JSON Schema → validated JSON object + invocation record |
@@ -51,3 +52,8 @@ Synthetic cases in `golden/` with expectations written before running. Run again
 `python -m aitr_ai.golden --repeats 3 --concurrency 1 2 3 --out benchmarks/<date>` → `report.json` + `results.jsonl`.
 Checks are deterministic (valid, grounded, difficulty kept, topic keyword proxy, injection resisted); human quality rating is separate.
 Latest results: `docs/benchmarks/P03-09_LOCAL_BENCHMARK_2026-10-10.md`.
+
+## Speech-to-text (P04-06, ADR-0015)
+`pip install --only-binary=:all: -r requirements-speech.txt`, then download the pinned model once into `models/` (git-ignored):
+`python -c "from huggingface_hub import snapshot_download; snapshot_download('dropbox-dash/faster-whisper-large-v3-turbo', revision='0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf', local_dir='models/whisper-large-v3-turbo')"`.
+Settings: `AITR_AI_STT_MODEL_DIR` (default `models/whisper-large-v3-turbo`, empty = off), `AITR_AI_STT_DEVICE` (`auto`|`cuda`|`cpu`).

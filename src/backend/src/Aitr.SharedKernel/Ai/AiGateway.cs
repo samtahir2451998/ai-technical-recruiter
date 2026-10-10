@@ -12,6 +12,26 @@ public interface IAiGateway
 
     /// <summary>Asks the AI service to load the model now (e.g. when an interview starts). Never throws; returns readiness.</summary>
     Task<bool> WarmUpAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>P04-06: speech to text. The audio is passed through in memory and never stored.</summary>
+    Task<SpeechResult> TranscribeAsync(byte[] audio, string contentType, string? language, CancellationToken cancellationToken = default);
+}
+
+public enum SpeechOutcome
+{
+    Ok,
+
+    /// <summary>The recording could not be understood (empty, too noisy, unreadable).</summary>
+    Unclear,
+
+    /// <summary>Speech-to-text is down or not configured: the candidate types instead.</summary>
+    Unavailable,
+}
+
+/// <summary>Transcript with reliability: when <see cref="LowConfidence"/> the candidate is asked to check the text.</summary>
+public sealed record SpeechResult(SpeechOutcome Outcome, string Text, double Confidence, bool LowConfidence, string? Language, double DurationSeconds)
+{
+    public static SpeechResult Failed(SpeechOutcome outcome) => new(outcome, string.Empty, 0, true, null, 0);
 }
 
 public enum AiOutcome

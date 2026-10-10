@@ -17,6 +17,8 @@ internal sealed class AssessmentSessionConfiguration : IEntityTypeConfiguration<
         builder.Property(s => s.State).HasMaxLength(16);
         builder.Property(s => s.RoleTitle).HasMaxLength(200);
         builder.Property(s => s.ContentVersion).HasMaxLength(40);
+        builder.Property(s => s.CandidateName).HasMaxLength(200);
+        builder.Property(s => s.CompanyName).HasMaxLength(200);
     }
 }
 

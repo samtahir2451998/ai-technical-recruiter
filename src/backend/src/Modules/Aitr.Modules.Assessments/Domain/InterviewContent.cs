@@ -1,6 +1,7 @@
 namespace Aitr.Modules.Assessments.Domain;
 
-public sealed record FixedQuestion(string Key, int Stage, string Text);
+/// <param name="WrittenAnswer">Code or SQL: answered by typing even in a voice interview (nobody dictates code).</param>
+public sealed record FixedQuestion(string Key, int Stage, string Text, bool WrittenAnswer = false);
 
 /// <summary>
 /// DRAFT interview content for the Phase 4 typed interview (synthetic, role-agnostic, not expert-reviewed).
@@ -9,7 +10,10 @@ public sealed record FixedQuestion(string Key, int Stage, string Text);
 /// </summary>
 public static class InterviewContent
 {
-    public const string Version = "2026-10-10-draft";
+    public const string Version = "2026-10-10-draft-b";
+
+    /// <summary>Stage 1: after the opening question the Interview Agent asks this many follow-up questions, each reacting to the last answer.</summary>
+    public const int ConversationTurns = 3;
 
     /// <summary>Stage 2 is timed; the server enforces it.</summary>
     public static readonly TimeSpan Stage2Duration = TimeSpan.FromMinutes(15);
@@ -27,12 +31,13 @@ public static class InterviewContent
 
     public static readonly IReadOnlyList<FixedQuestion> Fixed =
     [
-        new("S1-01", 1, "Tell us about a recent project you are proud of. What did you build, and what was your part?"),
-        new("S1-02", 1, "Which technologies have you used most in the last two years, and what did you use them for?"),
+        new("S1-01", 1, "To start, tell me about a recent project you are proud of. What did you build, and what was your part?"),
         new("S2-01", 2, "A web API endpoint becomes slow when many users call it at once. How would you find the cause? Name two likely fixes."),
-        new("S2-02", 2, "Write a C# method (or clear pseudo-code) that returns the second-largest distinct number in an array. Explain how it handles an empty array and duplicates."),
-        new("S2-03", 2, "Write a SQL query that returns each customer's total order amount for the last 30 days, highest first. Which index would you add, and why?"),
+        new("S2-02", 2, "Write a C# method (or clear pseudo-code) that returns the second-largest distinct number in an array. Explain how it handles an empty array and duplicates.", WrittenAnswer: true),
+        new("S2-03", 2, "Write a SQL query that returns each customer's total order amount for the last 30 days, highest first. Which index would you add, and why?", WrittenAnswer: true),
     ];
 
     public static string? TextOf(string? key) => Fixed.FirstOrDefault(q => q.Key == key)?.Text;
+
+    public static bool IsWrittenAnswer(string? key) => Fixed.FirstOrDefault(q => q.Key == key)?.WrittenAnswer ?? false;
 }

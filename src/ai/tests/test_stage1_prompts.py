@@ -76,3 +76,15 @@ def test_follow_up_must_be_about_a_listed_claim_and_never_personal():
     r, model = run("interview.claim_follow_up", {"role": "Backend", "claims": claims_text}, off_list, personal, good)
     assert r.status_code == 200 and model.calls == 3
     assert r.json()["output"]["question"].startswith("How did you split")
+
+
+def test_conversation_turn_must_quote_the_candidate_not_the_interviewer():
+    conversation = "Interviewer: Tell us about a recent project.\nCandidate: I moved our reports to a nightly batch job in Hangfire."
+    variables = {"role": "Backend", "turn": "1", "turns": "3", "conversation": conversation,
+                 "candidate_answers": "I moved our reports to a nightly batch job in Hangfire."}
+    quotes_interviewer = {"about": "Tell us about a recent project", "question": "What was the project about?"}
+    good = {"about": "nightly batch job in Hangfire", "question": "Nice. Why a nightly batch instead of generating reports on demand?"}
+    r, model = run("interview.conversation", variables, quotes_interviewer, good)
+    assert r.status_code == 200 and model.calls == 2
+    assert "candidate_answers" not in model.seen[0].messages[1].content  # guard-only input never reaches the prompt
+    assert r.json()["output"]["question"].startswith("Nice.")

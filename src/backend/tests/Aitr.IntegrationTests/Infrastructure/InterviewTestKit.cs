@@ -13,6 +13,17 @@ public sealed class FakeAiGateway : IAiGateway
     /// <summary>Prompts that answer "unavailable" (outage) or "invalid output" (guards refused) until removed.</summary>
     public ConcurrentDictionary<string, AiOutcome> Failures { get; } = new();
 
+    /// <summary>What speech-to-text answers; set per test.</summary>
+    public SpeechResult SpeechReply { get; set; } = new(SpeechOutcome.Ok, "I cached order lookups in Redis.", 0.93, false, "en", 3.2);
+
+    public ConcurrentQueue<(int Bytes, string ContentType)> Recordings { get; } = new();
+
+    public Task<SpeechResult> TranscribeAsync(byte[] audio, string contentType, string? language, CancellationToken cancellationToken = default)
+    {
+        Recordings.Enqueue((audio.Length, contentType));
+        return Task.FromResult(SpeechReply);
+    }
+
     private int _warmUps;
 
     public int WarmUps => Volatile.Read(ref _warmUps);
@@ -37,7 +48,11 @@ public sealed class FakeAiGateway : IAiGateway
             {
                 claims = new[] { new { claim = "Built a payments API", quote = variables["answers"][..Math.Min(20, variables["answers"].Length)], skill = "ASP.NET Core" } },
             }),
-            "interview.claim_follow_up" => """{"about_claim":"Built a payments API","question":"How did you design the payments API?"}""",
+            "interview.conversation" => JsonSerializer.Serialize(new
+            {
+                about = variables["candidate_answers"][..Math.Min(15, variables["candidate_answers"].Length)],
+                question = "Interesting - question " + variables["turn"] + ": how did you decide on that?",
+            }),
             "interview.follow_up" => """{"question":"Why did you choose the approach on line 1?","cites":["L1"],"difficulty":"medium","checks":"Explains the trade-off"}""",
             _ => throw new InvalidOperationException("Unexpected prompt " + promptId),
         };
@@ -58,7 +73,7 @@ public sealed class MovableClock : TimeProvider
 public sealed record AssessmentItemDto(Guid Id, int Stage, string Kind, string Status, string? Question, string? About, bool ByAgent, string? Answer, string? Draft, string? Note);
 
 public sealed record AssessmentDto(bool Started, bool CanStart, string? CannotStartReason, string State, int Stage, bool SystemPaused, int? SecondsLeft,
-    Guid? CurrentItemId, List<AssessmentItemDto> Items)
+    Guid? CurrentItemId, List<AssessmentItemDto> Items, string? CandidateName = null, string? CompanyName = null)
 {
     public AssessmentItemDto Current => Items.Single(i => i.Id == CurrentItemId);
 }
