@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, Suspense } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router';
-import { LogOut } from 'lucide-react';
+import { LogOut, Menu, X } from 'lucide-react';
 import { useSessionState } from '../../auth/session';
 import { cn } from '../../lib/cn';
 import { portalLabel, type NavGroup, type PortalId } from '../../app/portals';
@@ -145,11 +145,26 @@ function SearchBox() {
 }
 
 export function StaffLayout({ base, groups, roleLabel }: StaffLayoutProps) {
+  // Below lg the sidebar becomes a drawer opened from the top bar, so phones get the full width.
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { pathname } = useLocation();
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
   return (
     <div className="flex min-h-screen">
-      <aside className="sticky top-0 flex h-screen w-[232px] shrink-0 flex-col border-r border-sidebar-2 bg-sidebar px-3 pb-4 pt-4 text-indigo-100">
-        <div className="px-3 pb-[18px] text-indigo-50">
-          <Logo tagline="Agents act. People decide." to={base} />
+      {menuOpen && <div className="fixed inset-0 z-30 bg-slate-900/40 lg:hidden" onClick={() => setMenuOpen(false)} aria-hidden />}
+      <aside
+        className={cn(
+          'fixed inset-y-0 left-0 z-40 flex h-screen w-[232px] shrink-0 flex-col border-r border-sidebar-2 bg-sidebar px-3 pb-4 pt-4 text-indigo-100 transition-transform lg:sticky lg:top-0 lg:translate-x-0',
+          menuOpen ? 'translate-x-0' : '-translate-x-full max-lg:invisible',
+        )}
+      >
+        <div className="flex items-start justify-between pb-[18px] pl-3 text-indigo-50">
+          <Logo tagline="Agents act. People decide." to={base} compact />
+          <button type="button" className="rounded-md p-1 text-indigo-200 hover:text-white lg:hidden" onClick={() => setMenuOpen(false)} aria-label="Close menu">
+            <X size={18} aria-hidden />
+          </button>
         </div>
         <nav aria-label="Main" className="flex-1 overflow-y-auto">
           {groups.map((group, i) => (
@@ -182,12 +197,15 @@ export function StaffLayout({ base, groups, roleLabel }: StaffLayoutProps) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-3 border-b border-[#e5e7f2] bg-surface/80 px-6 backdrop-blur-md">
+        <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b border-[#e5e7f2] bg-surface/80 px-3 backdrop-blur-md sm:gap-3 sm:px-6">
+          <button type="button" className="grid size-[34px] place-items-center rounded-md border border-slate-300 lg:hidden" onClick={() => setMenuOpen(true)} aria-label="Open menu" aria-expanded={menuOpen}>
+            <Menu size={18} aria-hidden />
+          </button>
           <Switchers roleLabel={roleLabel} />
           <SearchBox />
           <UserMenu />
         </header>
-        <main className="flex-1 px-8 py-7">
+        <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 sm:py-7">
           <Suspense fallback={<p className="text-sm text-ink-muted" role="status">Loading…</p>}><Outlet /></Suspense>
         </main>
       </div>
