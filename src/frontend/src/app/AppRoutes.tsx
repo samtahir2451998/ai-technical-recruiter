@@ -59,6 +59,10 @@ const RecruiterSettings = page(() => import('../pages/recruiter/RecruiterSetting
 const Reviews = page(() => import('../pages/recruiter/Reviews'), 'Reviews');
 const Sessions = page(() => import('../pages/recruiter/Sessions'), 'Sessions');
 const SignalHealth = page(() => import('../pages/recruiter/SignalHealth'), 'SignalHealth');
+/** Development-only design preview of the interview screens (sample data); its route exists only in dev builds. */
+const InterviewPreview = import.meta.env.DEV
+  ? page(() => import('../pages/preview/InterviewPreview'), 'InterviewPreview')
+  : null;
 
 type StaffPortal = Exclude<PortalId, 'candidate' | 'platform'>;
 
@@ -98,6 +102,19 @@ function TenantPortal({ portal }: { portal: StaffPortal }) {
   );
 }
 
+const platformPages = (
+  <>
+    <Route index element={<Navigate to="companies" replace />} />
+    <Route path="companies" element={<PlatformCompanies />} />
+    <Route path="models" element={<PlatformModels />} />
+    <Route path="security" element={<PlatformSecurity />} />
+    <Route path="incidents" element={<PlatformIncidents />} />
+    <Route path="audit-exports" element={<PlatformAuditExports />} />
+    <Route path="status" element={<PlatformStatus />} />
+    <Route path=":page" element={<PageFromParam portal="platform" />} />
+  </>
+);
+
 export function AppRoutes() {
   return (
     <Suspense fallback={<p className="p-8 text-sm text-ink-muted" role="status">Loading…</p>}>
@@ -111,6 +128,7 @@ export function AppRoutes() {
         <Route path="legal" element={<Legal />} />
         <Route path="denied" element={<Denied />} />
         <Route path="link-expired" element={<LinkExpired />} />
+        {import.meta.env.DEV && InterviewPreview && <Route path="preview/interview" element={<InterviewPreview />} />}
         <Route path="*" element={<NotFound />} />
       </Route>
 
@@ -181,15 +199,15 @@ export function AppRoutes() {
           </RequirePortal>
         }
       >
-        <Route index element={<Navigate to="companies" replace />} />
-        <Route path="companies" element={<PlatformCompanies />} />
-        <Route path="models" element={<PlatformModels />} />
-        <Route path="security" element={<PlatformSecurity />} />
-        <Route path="incidents" element={<PlatformIncidents />} />
-        <Route path="audit-exports" element={<PlatformAuditExports />} />
-        <Route path="status" element={<PlatformStatus />} />
-        <Route path=":page" element={<PageFromParam portal="platform" />} />
+        {platformPages}
       </Route>
+
+      {/* Development only: platform screens with sample data, viewable before platform staff accounts exist (Phase 10). */}
+      {import.meta.env.DEV && (
+        <Route path="preview/platform" element={<StaffLayout base="/preview/platform" groups={staffNav.platform} roleLabel={portalLabel.platform} />}>
+          {platformPages}
+        </Route>
+      )}
     </Routes>
     </Suspense>
   );
