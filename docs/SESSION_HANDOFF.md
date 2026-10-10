@@ -77,3 +77,16 @@ Total: 38 pilot screens + 1 state. Briefs: `docs/CLAUDE_DESIGN_V2_BRIEF.md`, `do
 
 ## Key decisions (see docs/OPEN_DECISIONS.md, docs/adr/)
 PostgreSQL (D02); credits charged at assessment start, no refund on quit, free retake on our failure (D15); seats 5/20/50 included, extra $8.99/mo, evaluators free (D13/D14); AI suggests verdict, human confirms, sort by AI rating allowed (D17); camera presence on by default, consent record = source of truth, Integrity Agent never fails anyone (D18/D28); self-serve workspaces (D21); Hiring Assistant (D26); Claude Design + originality (D25/D27); global target, pilot 1–2 countries (D03); candidates log in with link + email code (D07); product name TBD (D19).
+
+## Update 2026-10-10 (evening 2): Phase 2 PR 2 built locally — resume here
+- Branch **`p02-candidate-access`** (NOT committed/pushed yet; awaiting owner OK) now also holds #24 P02-06, #25 P02-07, #27 P02-09 (see ADR-0013).
+- Built: recruiter **Candidates** page (invite by email, link 1–60 days, default 14; resend = new link; cancel ends sessions), candidate link page `/invite#token` → email code → **My invitation**, **Before you start** (3 notices, camera Yes/No), **Privacy** (consent history). Notice text is DRAFT, marked "legal review needed".
+- Competitor check for invite links added to `docs/COMPETITOR_UI_RESEARCH.md` (CodeSignal 14-day default etc.).
+- Tests: backend 62/62 (17 architecture + 45 integration on PostgreSQL), frontend 15/15, typecheck + build + bundle check pass. New P02-09 suite auto-discovers every workspace endpoint (permission declared, 401 anonymous, 404 cross-workspace, 403 role matrix).
+- Dev DB: migration `CandidateAccessConsent` applied to `aitr_dev`; full flow smoke-tested over HTTP and in Chrome as `aitr_app` (RLS on).
+- **Next:** owner OK → commit + push + one PR for Phase 2 PR 2 → green CI → merge → close Phase 2 milestone. Open owner decisions unchanged (break-glass, early super admin, prices/payment provider).
+
+## Update 2026-10-10 (night 2): owner approved decisions D29–D33 + PR 2 shipped
+- Decisions: **D29 Paddle** (invoices + bank transfer during pilot), **D30 SMTP2GO free** via MailKit (MIT), **D31 break-glass** solo + reason + 2 h + alert, **D32 super admin stays Phase 10**, **D33 Pakistan first, lawyer before first paying customer**.
+- Code added: SMTP sender (`Email:Smtp:*` secrets, see LOCAL_SETUP.md "Email"), daily cleanup of expired codes (30 days, `app.purge_expired_codes`). Migrations applied to aitr_dev. Backend 63/63, frontend 15/15.
+- Owner action later: create SMTP2GO account + verify sender domain (no real email until then); apply to Paddle when first card payment is needed.
