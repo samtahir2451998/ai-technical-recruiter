@@ -126,3 +126,17 @@ def test_both_adapters_honour_the_same_contract():
 
 def test_adapter_error_marks_outages():
     assert AdapterError("x", unavailable=True).unavailable and not AdapterError("y").unavailable
+
+
+def test_warm_up_needs_the_key_and_loads_the_model_with_keep_alive():
+    seen: list = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append((request.url.path, json.loads(request.content) if request.content else None))
+        return httpx.Response(200, json={"done": True})
+
+    adapter = OllamaAdapter("http://127.0.0.1:11434", "qwen3.5:4b", keep_alive="30m", transport=httpx.MockTransport(handler))
+    with client(adapter) as c:
+        assert c.post("/v1/warmup").status_code == 401
+        assert c.post("/v1/warmup", headers={"X-AITR-AI-Key": KEY}).json() == {"ready": True}
+    assert seen == [("/api/generate", {"model": "qwen3.5:4b", "keep_alive": "30m"})]

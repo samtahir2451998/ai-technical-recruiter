@@ -17,7 +17,17 @@ interface Invitation {
   expiresAt: string;
   firstOpenedAt: string | null;
   onboardingComplete: boolean;
+  assessmentStatus: 'NotStarted' | 'Stage1' | 'Stage2' | 'Stage3' | 'Paused' | 'Completed';
 }
+
+const assessmentChip: Record<Invitation['assessmentStatus'], { status: Status; label: string }> = {
+  NotStarted: { status: 'pending', label: 'Not started' },
+  Stage1: { status: 'pending', label: 'Stage 1 of 3' },
+  Stage2: { status: 'pending', label: 'Stage 2 of 3' },
+  Stage3: { status: 'pending', label: 'Stage 3 of 3' },
+  Paused: { status: 'not-assessed', label: 'Technical pause' },
+  Completed: { status: 'accepted', label: 'Completed' },
+};
 
 const chip: Record<Invitation['status'], { status: Status; label: string }> = {
   Sent: { status: 'pending', label: 'Invited' },
@@ -131,6 +141,7 @@ export function Candidates() {
                 <th className="py-2 pr-3 font-semibold">Role</th>
                 <th className="py-2 pr-3 font-semibold">Link</th>
                 <th className="py-2 pr-3 font-semibold">Notices</th>
+                <th className="py-2 pr-3 font-semibold">Assessment</th>
                 <th className="py-2 pr-3 font-semibold">Expires</th>
                 <th className="py-2"><span className="sr-only">Actions</span></th>
               </tr>
@@ -147,6 +158,7 @@ export function Candidates() {
                   <td className="py-3 pr-3">
                     <StatusChip status={r.onboardingComplete ? 'accepted' : 'pending'} label={r.onboardingComplete ? 'Agreed' : 'Not yet'} />
                   </td>
+                  <td className="py-3 pr-3"><StatusChip {...assessmentChip[r.assessmentStatus]} /></td>
                   <td className="whitespace-nowrap py-3 pr-3">{date(r.expiresAt)}</td>
                   <td className="w-10 py-3 text-right">
                     {r.status !== 'Revoked' && (

@@ -15,8 +15,10 @@ class OllamaAdapter:
     name = "ollama"
 
     def __init__(self, base_url: str, model: str, *, timeout_s: float = 120.0, license_id: str | None = None,
-                 transport: httpx.AsyncBaseTransport | None = None) -> None:
+                 keep_alive: str = "30m", transport: httpx.AsyncBaseTransport | None = None) -> None:
         self._model = model
+        #: How long Ollama keeps the model in GPU memory after a call (its default is 5 minutes; a cold load took ~7-15 s).
+        self._keep_alive = keep_alive
         self._license = license_id
         self._digest: str | None = None
         self._client = httpx.AsyncClient(base_url=base_url, timeout=timeout_s, transport=transport)
@@ -40,6 +42,7 @@ class OllamaAdapter:
             "format": request.json_schema,  # Ollama constrains decoding to this JSON schema
             "stream": False,
             "think": False,
+            "keep_alive": self._keep_alive,
             "options": {"temperature": request.temperature, "num_predict": request.max_output_tokens},
         }
         started = time.perf_counter()
@@ -67,6 +70,14 @@ class OllamaAdapter:
             usage=Usage(input_tokens=data.get("prompt_eval_count"), output_tokens=data.get("eval_count"), latency_ms=latency_ms,
                         generation_ms=data["eval_duration"] // 1_000_000 if isinstance(data.get("eval_duration"), int) else None),
         )
+
+    async def warm_up(self) -> bool:
+        try:
+            # A generate call without a prompt only loads the model (documented Ollama behaviour).
+            response = await self._client.post("/api/generate", json={"model": self._model, "keep_alive": self._keep_alive})
+            return response.status_code == 200
+        except httpx.HTTPError:
+            return False
 
     async def health(self) -> HealthResponse:
         try:

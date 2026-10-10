@@ -8,6 +8,7 @@ import { Policies } from '../pages/admin/Policies';
 import { Team } from '../pages/admin/Team';
 import { EmailCodeAuth } from '../pages/auth/EmailCodeAuth';
 import { CreateWorkspace, Welcome } from '../pages/auth/Onboarding';
+import { Assessment } from '../pages/candidate/Assessment';
 import { CandidateInvitations, CandidateOnboarding, CandidatePrivacy } from '../pages/candidate/CandidatePages';
 import { OpenInvitation } from '../pages/candidate/OpenInvitation';
 import { Landing } from '../pages/Landing';
@@ -87,6 +88,7 @@ export function AppRoutes() {
         <Route path="invitations" element={<CandidateInvitations />} />
         <Route path="onboarding" element={<CandidateOnboarding />} />
         <Route path="privacy" element={<CandidatePrivacy />} />
+        <Route path="assessment" element={<Assessment />} />
         <Route path=":page" element={<PageFromParam portal="candidate" />} />
       </Route>
 

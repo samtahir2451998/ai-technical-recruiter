@@ -35,7 +35,7 @@ internal static class InvitationEndpoints
         i.Status == InvitationStatus.Revoked ? InvitationStatus.Revoked : i.ExpiresAt <= now ? "Expired" : i.Status;
 
     private static async Task<Ok<List<InvitationResponse>>> ListAsync(DbContext db, TimeProvider clock, ICandidateNoticeCatalog notices,
-        IWorkspaceDirectory workspaces, RequestContext request)
+        IWorkspaceDirectory workspaces, RequestContext request, Aitr.SharedKernel.Candidates.IAssessmentStatusQuery assessments)
     {
         var now = clock.GetUtcNow();
         var current = await Onboarding.NoticesForAsync(notices, workspaces, request.TenantId!.Value);
@@ -46,10 +46,12 @@ internal static class InvitationEndpoints
             .GroupBy(c => c.CandidateId)
             .ToDictionary(g => g.Key, g => g.GroupBy(c => c.NoticeKey).ToDictionary(k => k.Key, k => k.OrderByDescending(c => c.RecordedAt).First()));
 
+        var progress = await assessments.GetStatusesAsync(invitations.Select(i => i.Id).ToList());
         return TypedResults.Ok(invitations.Select(i => new InvitationResponse(
             i.Id, i.CandidateId, people[i.CandidateId].Email, people[i.CandidateId].DisplayName, i.RoleTitle, StatusOf(i, now),
             i.ExpiresAt, i.CreatedAt, i.FirstOpenedAt,
-            consents.TryGetValue(i.CandidateId, out var latest) && Onboarding.IsComplete(current, latest))).ToList());
+            consents.TryGetValue(i.CandidateId, out var latest) && Onboarding.IsComplete(current, latest),
+            progress.TryGetValue(i.Id, out var status) ? status : "NotStarted")).ToList());
     }
 
     private static async Task<Results<Created<InvitationResponse>, ValidationProblem>> InviteAsync(
@@ -108,7 +110,7 @@ internal static class InvitationEndpoints
         await SendLinkAsync(email, config, workspaces, request.TenantId!.Value, candidate, invitation, token);
         return TypedResults.Created("/api/v1/tenants/" + request.TenantId + "/candidate-invitations/" + invitation.Id,
             new InvitationResponse(invitation.Id, candidate.Id, candidate.Email, candidate.DisplayName, invitation.RoleTitle,
-                invitation.Status, invitation.ExpiresAt, invitation.CreatedAt, null, false));
+                invitation.Status, invitation.ExpiresAt, invitation.CreatedAt, null, false, "NotStarted"));
     }
 
     private static async Task<Results<NoContent, NotFound, ValidationProblem, ProblemHttpResult>> ResendAsync(

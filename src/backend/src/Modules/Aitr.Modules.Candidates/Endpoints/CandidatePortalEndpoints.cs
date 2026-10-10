@@ -1,6 +1,8 @@
+using System.Security.Claims;
 using Aitr.Modules.Candidates.Access;
 using Aitr.Modules.Candidates.Domain;
 using Aitr.SharedKernel.Auditing;
+using Aitr.SharedKernel.Candidates;
 using Aitr.SharedKernel.Security;
 using Aitr.SharedKernel.Tenancy;
 using Microsoft.AspNetCore.Authentication;
@@ -19,7 +21,8 @@ namespace Aitr.Modules.Candidates.Endpoints;
 /// </summary>
 internal static class CandidatePortalEndpoints
 {
-    public static void Map(RouteGroupBuilder v1)
+    /// <summary>Maps the candidate endpoints and returns the protected group so other modules can add candidate endpoints.</summary>
+    public static RouteGroupBuilder Map(RouteGroupBuilder v1)
     {
         var g = v1.MapGroup("/candidate").WithTags("candidate")
             .RequireAuthorization(CandidateAuth.Policy)
@@ -28,6 +31,7 @@ internal static class CandidatePortalEndpoints
         g.MapPost("/consents", RecordAsync).WithSummary("Record answers to the current notices (adds records; never edits old ones).");
         g.MapGet("/consents", HistoryAsync).WithSummary("Everything you agreed to or declined, newest first.");
         g.MapPost("/sign-out", SignOutAsync);
+        return g;
     }
 
     private static async Task<Ok<CandidateMeResponse>> GetMeAsync(RequestContext request, DbContext db, IWorkspaceDirectory workspaces,
@@ -135,27 +139,35 @@ internal sealed class CandidateSessionFilter : IEndpointFilter
     public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
         var http = context.HttpContext;
-        var user = http.User;
-        if (!Guid.TryParse(user.FindFirst(CandidateAuth.InvitationClaim)?.Value, out var invitationId) ||
-            !Guid.TryParse(user.FindFirst(CandidateAuth.TenantClaim)?.Value, out var tenantId) ||
-            !Guid.TryParse(user.FindFirst(CandidateAuth.CandidateClaim)?.Value, out var candidateId))
-        {
-            return Results.Unauthorized();
-        }
-
-        var request = http.RequestServices.GetRequiredService<RequestContext>();
-        var db = http.RequestServices.GetRequiredService<DbContext>();
-        var clock = http.RequestServices.GetRequiredService<TimeProvider>();
-        request.SetCandidate(new CandidateSessionAccess(tenantId, candidateId, invitationId));
-
-        var invitation = await db.Set<CandidateInvitation>().AsNoTracking().SingleOrDefaultAsync(i => i.Id == invitationId);
-        if (invitation is null || invitation.CandidateId != candidateId || !invitation.IsUsable(clock.GetUtcNow()) ||
-            invitation.SessionStamp != user.FindFirst(CandidateAuth.StampClaim)?.Value)
+        var access = await http.RequestServices.GetRequiredService<ICandidateSessionValidator>().ValidateAsync(http.User, http.RequestAborted);
+        if (access is null)
         {
             await http.SignOutAsync(CandidateAuth.Scheme);
             return Results.Problem("Your session has ended. Open the link from your invitation email again.",
                 statusCode: StatusCodes.Status401Unauthorized);
         }
         return await next(context);
+    }
+}
+
+/// <summary>Shared by the candidate API filter and the live-updates hub: one place decides whether a candidate session is valid.</summary>
+internal sealed class CandidateSessionValidator(RequestContext request, DbContext db, TimeProvider clock) : ICandidateSessionValidator
+{
+    public async Task<CandidateSessionAccess?> ValidateAsync(ClaimsPrincipal user, CancellationToken cancellationToken = default)
+    {
+        if (!Guid.TryParse(user.FindFirst(CandidateAuth.InvitationClaim)?.Value, out var invitationId) ||
+            !Guid.TryParse(user.FindFirst(CandidateAuth.TenantClaim)?.Value, out var tenantId) ||
+            !Guid.TryParse(user.FindFirst(CandidateAuth.CandidateClaim)?.Value, out var candidateId))
+        {
+            return null;
+        }
+
+        var access = new CandidateSessionAccess(tenantId, candidateId, invitationId);
+        request.SetCandidate(access);
+        var invitation = await db.Set<CandidateInvitation>().AsNoTracking().SingleOrDefaultAsync(i => i.Id == invitationId, cancellationToken);
+        return invitation is not null && invitation.CandidateId == candidateId && invitation.IsUsable(clock.GetUtcNow()) &&
+               invitation.SessionStamp == user.FindFirst(CandidateAuth.StampClaim)?.Value
+            ? access
+            : null;
     }
 }

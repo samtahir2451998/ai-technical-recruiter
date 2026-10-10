@@ -46,3 +46,13 @@ dotnet user-secrets set "Email:Smtp:From" "Technical Recruiter <no-reply@your-do
 ```
 When `Email:Smtp:Host` is set the API sends real email (TLS required) and logs a warning at 90% of `Email:Smtp:DailyLimit` (default 200).
 Remove the Host secret to go back to the local folder.
+
+## AI service for the interview (Phase 4)
+The API calls the local AI service for interview questions. Use the same random secret on both sides (never in git):
+```powershell
+$key = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(24))
+cd src/backend/src/Aitr.Api; dotnet user-secrets set "Ai:Key" $key
+cd ../../../ai; $env:AITR_AI_KEY = $key; .venv\Scripts\uvicorn aitr_ai.app:app --factory --host 127.0.0.1 --port 8100
+```
+Optional: `Ai:BaseUrl` (default http://127.0.0.1:8100), `Ai:MaxConcurrent` (default 2 for one laptop GPU). Without `Ai:Key` the interview
+still runs, but AI questions pause with a "technical pause" message.

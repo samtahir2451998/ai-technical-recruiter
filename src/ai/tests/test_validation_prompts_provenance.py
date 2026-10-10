@@ -48,6 +48,9 @@ class Scripted:
     async def model_info(self):
         return None
 
+    async def warm_up(self):
+        return True
+
     async def aclose(self):
         return None
 
@@ -112,8 +115,8 @@ def test_invocation_log_has_provenance_but_never_the_text(tmp_path):
 
 def test_registered_prompt_runs_with_its_version_and_hash_recorded():
     with client(StubAdapter()) as c:
-        listed = c.get("/v1/prompts", headers=H).json()
-        assert {"id": "interview.follow_up", "version": 1} == {k: listed[0][k] for k in ("id", "version")}
+        listed = [p for p in c.get("/v1/prompts", headers=H).json() if p["id"] == "interview.follow_up"]
+        assert [p["version"] for p in listed][0] == 1
         variables = {"role": "Backend Engineer", "difficulty": "medium", "code": "L20: retry(3)", "test_results": "2/3 passed"}
         r = c.post("/v1/run-prompt", json={"prompt_id": "interview.follow_up", "version": 1, "variables": variables}, headers=H)
     assert r.status_code == 200

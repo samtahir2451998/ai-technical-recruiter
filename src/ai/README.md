@@ -15,6 +15,7 @@ Needs Ollama running locally with `qwen3.5:4b` (Apache-2.0). Set `AITR_AI_ADAPTE
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/health` | Service and model reachability |
+| POST | `/v1/warmup` | Load the model now (called when an interview starts); Ollama keeps it loaded `AITR_AI_KEEP_ALIVE` (30m) |
 | GET | `/v1/model` | Model name, digest, licence, context size (provenance) |
 | POST | `/v1/generate-structured` | Messages + JSON Schema → validated JSON object + invocation record |
 | GET | `/v1/prompts` | Registered prompt versions with their hashes |

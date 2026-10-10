@@ -16,7 +16,8 @@ public sealed record InvitationResponse(
     DateTimeOffset ExpiresAt,
     DateTimeOffset CreatedAt,
     DateTimeOffset? FirstOpenedAt,
-    bool OnboardingComplete);
+    bool OnboardingComplete,
+    string AssessmentStatus);
 
 // Anonymous link flow — /api/v1/candidate-access
 

@@ -1,4 +1,5 @@
 using Aitr.Api.Security;
+using Aitr.Modules.Assessments;
 using Aitr.Modules.Audit;
 using Aitr.Modules.Candidates;
 using Aitr.Modules.IdentityTenant;
@@ -28,7 +29,8 @@ internal static class ApiContracts
         var tenant = v1.MapGroup("/tenants/{tenantId:guid}").AddEndpointFilter<TenantAccessFilter>();
         IdentityTenantModule.MapIdentityTenantEndpoints(v1, tenant);
         AuditModule.MapAuditEndpoints(tenant);
-        CandidatesModule.MapCandidatesEndpoints(v1, tenant, IdentityTenantModule.AuthRateLimitPolicy);
+        var candidate = CandidatesModule.MapCandidatesEndpoints(v1, tenant, IdentityTenantModule.AuthRateLimitPolicy);
+        AssessmentsModule.MapAssessmentsEndpoints(candidate, app, Aitr.Modules.Candidates.Access.CandidateAuth.Policy, SecuritySetup.CorsPolicy);
         return v1;
     }
 }

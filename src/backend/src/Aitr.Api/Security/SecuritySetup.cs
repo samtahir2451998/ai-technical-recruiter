@@ -1,6 +1,8 @@
 using System.Security.Claims;
 using System.Threading.RateLimiting;
+using Aitr.Api.Ai;
 using Aitr.Api.Email;
+using Aitr.Modules.Assessments;
 using Aitr.Modules.Audit;
 using Aitr.Modules.Candidates;
 using Aitr.Modules.Candidates.Access;
@@ -30,6 +32,12 @@ internal static class SecuritySetup
         services.AddIdentityTenantModule();
         services.AddAuditModule();
         services.AddCandidatesModule();
+        services.AddAssessmentsModule();
+
+        // Internal AI service (ADR-0004); Ai:Key from user secrets / environment. One shared GPU limit for the process.
+        services.AddOptions<AiServiceOptions>().BindConfiguration(AiServiceOptions.Section);
+        services.AddSingleton<AiConcurrencyGate>();
+        services.AddHttpClient<Aitr.SharedKernel.Ai.IAiGateway, HttpAiGateway>();
 
         services.AddAuthentication(IdentityConstants.ApplicationScheme).AddIdentityCookies();
         // Candidate sessions (D07): own cookie, bound to one invitation. Never the default scheme, so staff endpoints ignore it;
