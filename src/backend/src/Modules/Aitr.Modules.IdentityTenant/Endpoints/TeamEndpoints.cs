@@ -32,6 +32,25 @@ internal static class TeamEndpoints
         team.MapGet("/join-requests", ListJoinRequestsAsync);
         team.MapPost("/join-requests/{joinRequestId:guid}/approve", ApproveAsync);
         team.MapPost("/join-requests/{joinRequestId:guid}/decline", DeclineAsync);
+
+        var policies = tenant.MapGroup("/policies").WithTags("policies").WithMetadata(new PermissionRequirement(Permissions.ManagePolicies));
+        policies.MapGet("", GetPoliciesAsync);
+        policies.MapPatch("", SetPoliciesAsync).WithSummary("Workspace policies (C1 subset): camera presence check on/off (D34).");
+    }
+
+    private static async Task<Ok<WorkspacePolicies>> GetPoliciesAsync(RequestContext request, DbContext db) =>
+        TypedResults.Ok(await db.Set<Tenant>().Where(t => t.Id == request.TenantId).Select(t => new WorkspacePolicies(t.CameraPresenceEnabled)).SingleAsync());
+
+    private static async Task<NoContent> SetPoliciesAsync(WorkspacePolicies body, RequestContext request, DbContext db, IAuditLog audit)
+    {
+        var tenant = await db.Set<Tenant>().SingleAsync(t => t.Id == request.TenantId);
+        if (tenant.CameraPresenceEnabled != body.CameraPresenceEnabled)
+        {
+            tenant.CameraPresenceEnabled = body.CameraPresenceEnabled;
+            audit.AddTenantEvent("policy.updated", AuditOutcome.Success, "tenant", tenant.Id, "camera presence " + (body.CameraPresenceEnabled ? "on" : "off"));
+            await db.SaveChangesAsync();
+        }
+        return TypedResults.NoContent();
     }
 
     private static Task<int> SeatsUsedAsync(DbContext db) =>

@@ -10,6 +10,12 @@ namespace Aitr.Modules.Candidates.Access;
 /// </summary>
 internal static class Onboarding
 {
+    /// <summary>The notices this workspace shows: the camera notice only when an Owner switched the presence check on (D34).</summary>
+    public static async Task<IReadOnlyList<CandidateNotice>> NoticesForAsync(ICandidateNoticeCatalog catalog, Aitr.SharedKernel.Tenancy.IWorkspaceDirectory workspaces, Guid tenantId) =>
+        await workspaces.CameraPresenceEnabledAsync(tenantId)
+            ? catalog.Current
+            : catalog.Current.Where(n => n.Key != NoticeKeys.CameraPresence).ToList();
+
     public static async Task<Dictionary<string, ConsentRecord>> LatestAnswersAsync(DbContext db, Guid candidateId) =>
         (await db.Set<ConsentRecord>().AsNoTracking().Where(c => c.CandidateId == candidateId).ToListAsync())
             .GroupBy(c => c.NoticeKey)

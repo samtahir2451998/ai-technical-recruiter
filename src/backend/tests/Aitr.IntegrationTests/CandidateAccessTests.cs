@@ -79,6 +79,8 @@ public sealed class CandidateAccessTests(PostgresFixture postgres)
     public async Task Invited_candidate_opens_link_proves_email_and_records_consent()
     {
         using var s = await StartAsync();
+        // D34: the camera question appears only after an Owner switches the presence check on.
+        (await s.Owner.PatchAsJsonAsync($"/api/v1/tenants/{s.Tenant}/policies", new { cameraPresenceEnabled = true })).EnsureSuccessStatusCode();
         var email = Unique();
         var invitation = await InviteAsync(s, email);
         var token = s.Api.Email.LatestInviteToken(email);
@@ -201,6 +203,7 @@ public sealed class CandidateAccessTests(PostgresFixture postgres)
         await InviteAsync(s, email);
         using var candidate = await CandidateSignInAsync(s, email);
         var me = (await candidate.GetFromJsonAsync<CandidateMe>("/api/v1/candidate/me", Json))!;
+        Assert.DoesNotContain(me.Notices, n => n.Key == "camera-presence"); // camera is off by default (D34)
 
         var declinePrivacy = new { answers = me.Notices.Select(n => new { key = n.Key, version = n.Version, choice = n.Key == "privacy" ? "Declined" : "Accepted" }) };
         Assert.Equal(HttpStatusCode.BadRequest, (await candidate.PostAsJsonAsync("/api/v1/candidate/consents", declinePrivacy)).StatusCode);

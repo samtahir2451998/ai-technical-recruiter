@@ -4,6 +4,7 @@ import { RequirePortal } from '../auth/session';
 import { CandidateLayout } from '../components/layout/CandidateLayout';
 import { PublicLayout } from '../components/layout/PublicLayout';
 import { StaffLayout } from '../components/layout/StaffLayout';
+import { Policies } from '../pages/admin/Policies';
 import { Team } from '../pages/admin/Team';
 import { EmailCodeAuth } from '../pages/auth/EmailCodeAuth';
 import { CreateWorkspace, Welcome } from '../pages/auth/Onboarding';
@@ -81,6 +82,7 @@ export function AppRoutes() {
         <Route key={portal} path={`org/:tenantId/${portal}`} element={<TenantPortal portal={portal} />}>
           <Route index element={<Navigate to={staffNav[portal][0]!.items[0]!.path} replace />} />
           {portal === 'admin' && <Route path="team" element={<Team />} />}
+          {portal === 'admin' && <Route path="policies" element={<Policies />} />}
           {portal === 'recruiter' && <Route path="candidates" element={<Candidates />} />}
           <Route path=":page" element={<PageFromParam portal={portal} />} />
         </Route>

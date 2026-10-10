@@ -14,7 +14,7 @@ public static class RolePermissions
     {
         Roles.Owner => new HashSet<string>
         {
-            Permissions.ViewWorkspace, Permissions.ManageTeam, Permissions.ViewAudit, Permissions.ManageJobs, Permissions.InviteCandidates, Permissions.ReviewScores,
+            Permissions.ViewWorkspace, Permissions.ManageTeam, Permissions.ManagePolicies, Permissions.ViewAudit, Permissions.ManageJobs, Permissions.InviteCandidates, Permissions.ReviewScores,
         },
         Roles.Member => canReviewScores
             ? new HashSet<string> { Permissions.ViewWorkspace, Permissions.ManageJobs, Permissions.InviteCandidates, Permissions.ReviewScores }

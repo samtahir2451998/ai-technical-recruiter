@@ -1,0 +1,41 @@
+PRODUCT SUMMARY FOR A LEGAL-SCOPE QUESTION (not a request for legal advice; facts as of 2026-10-10)
+
+WHAT IT IS
+A web app for companies to run technical (software developer) assessments. Startup based in Pakistan.
+Target: global; pilot first with a few known companies in Pakistan. Some screens and the AI agents are still being built.
+
+WHO USES IT
+- Company staff (Owner, Member, Evaluator) sign in with a one-time email code (no passwords).
+- Candidates receive a private invitation link + one-time email code. No candidate accounts or passwords.
+
+WHAT THE AI DOES (planned)
+- Runs parts of the assessment: interview questions (voice or typed), coding task, follow-up questions about the candidate's own code.
+- Suggests scores and an "AI suggestion" (never called a verdict), always citing evidence (answers, code, test results), with a fixed note: "AI-generated, unverified. A person makes every hiring decision."
+- A HUMAN at the company reviews the evidence and makes every decision. The AI never rejects, ranks or advances anyone on its own.
+- No ranking/leaderboard of candidates by AI score.
+- AI models run on our own servers (no third-party AI APIs); candidate data is never used to train models.
+
+CAMERA
+- Optional "presence check" only: is someone in front of the screen. OFF by default; a company must switch it on, and the candidate can still say No.
+- No face recognition, no face images stored, no emotion or expression analysis, no video recording.
+- Saying No is allowed; report shows "camera declined"; the candidate is never failed for it.
+
+CANDIDATE DATA
+- Collected: name, email, answers, code, test results, consent choices. No resumes scraping, no background checks.
+- Each company's data is separated (two layers: application + database row-level security).
+- Before starting, the candidate reads notices (how data is used; "AI helps, people decide"; camera Yes/No).
+  Every answer is stored with notice version, exact-text fingerprint and date, and cannot be edited or deleted.
+- One-time codes deleted 30 days after expiry. Retention period for assessment data: proposed 12 months after decision (not final).
+- Candidate can see their consent history; data access/deletion requests planned.
+- Audit log of staff actions; emails never written to logs.
+
+NOT YET DONE
+- No lawyer has reviewed anything. Notice wording is a draft marked "legal review needed".
+- No bias/fairness testing of the AI yet (planned before launch).
+- Payments: Paddle (merchant of record) later; invoices + bank transfer during the pilot.
+
+QUESTIONS
+1. For a pilot in Pakistan with a few known companies, is a lawyer needed, or are our draft notices + a simple written pilot agreement enough?
+2. Which features above most increase legal risk, and could we change any of them to reduce the need for legal review?
+3. Before selling to paying customers (Pakistan first, later UK/EU/US/Gulf), what is the minimum legal review we should not skip?
+4. Do NYC Local Law 144, the EU AI Act (high-risk), GDPR or Illinois' AI Video Interview Act apply to this design, given the AI never decides alone and there is no video analysis?
