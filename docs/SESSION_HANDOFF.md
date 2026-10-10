@@ -100,3 +100,4 @@ PostgreSQL (D02); credits charged at assessment start, no refund on quit, free r
 - PRs #133 (service, contract, Ollama + stub adapters), #134 (prompt registry, validation + retry, provenance), PR 3 (golden set + benchmark). Python service in `src/ai` (FastAPI 0.141.1, pinned; CI job `ai`).
 - Benchmark (docs/benchmarks/P03-09_LOCAL_BENCHMARK_2026-10-10.md): qwen3.5:4b p95 3.5 s, 100% valid JSON, 90% grounded, **5.9% invented line citations, 86.7% injection resistance** → enforce difficulty/grounding/no-verdict in code in P04-05, then re-measure.
 - **Next:** Phase 4 (three-stage interview and voice). Voice (STT/TTS) needs model/voice licence checks + owner OK for downloads.
+- PR #136: AI guards enforced in code (prompt interview.follow_up v3). Re-test: 0% invented citations, no injected difficulty/verdict shown (1/60 blocked → NOT_ASSESSED), p95 5.6 s; no normal question blocked. Phase 4 must limit parallel interviews per GPU (3 at once ≈ 9.8 s p95).
