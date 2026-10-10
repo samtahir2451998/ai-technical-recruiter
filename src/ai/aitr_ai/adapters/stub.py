@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..contracts import GenerateStructuredRequest, GenerateStructuredResponse, HealthResponse, ModelInfo, ModelRef, Usage
+from ..contracts import GenerateStructuredRequest, AdapterAnswer, HealthResponse, ModelInfo, ModelRef, Usage
 
 
 def _example(schema: dict[str, Any]) -> Any:
@@ -43,8 +43,8 @@ class StubAdapter:
     async def aclose(self) -> None:
         return None
 
-    async def generate_structured(self, request: GenerateStructuredRequest) -> GenerateStructuredResponse:
-        return GenerateStructuredResponse(output=_example(request.json_schema), model=self.MODEL,
+    async def generate_structured(self, request: GenerateStructuredRequest) -> AdapterAnswer:
+        return AdapterAnswer(output=_example(request.json_schema), model=self.MODEL,
                                           usage=Usage(input_tokens=0, output_tokens=0, latency_ms=0))
 
     async def health(self) -> HealthResponse:

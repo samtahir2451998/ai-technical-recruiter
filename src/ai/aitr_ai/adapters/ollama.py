@@ -7,7 +7,7 @@ import time
 
 import httpx
 
-from ..contracts import (AdapterError, GenerateStructuredRequest, GenerateStructuredResponse, HealthResponse, ModelInfo,
+from ..contracts import (AdapterError, GenerateStructuredRequest, AdapterAnswer, HealthResponse, ModelInfo,
                          ModelRef, Usage)
 
 
@@ -33,7 +33,7 @@ class OllamaAdapter:
                 return None
         return self._digest
 
-    async def generate_structured(self, request: GenerateStructuredRequest) -> GenerateStructuredResponse:
+    async def generate_structured(self, request: GenerateStructuredRequest) -> AdapterAnswer:
         body = {
             "model": self._model,
             "messages": [m.model_dump() for m in request.messages],
@@ -61,7 +61,7 @@ class OllamaAdapter:
         if not isinstance(output, dict):
             raise AdapterError("the model did not return a JSON object")
 
-        return GenerateStructuredResponse(
+        return AdapterAnswer(
             output=output,
             model=ModelRef(provider=self.name, name=self._model, digest=await self._model_digest()),
             usage=Usage(input_tokens=data.get("prompt_eval_count"), output_tokens=data.get("eval_count"), latency_ms=latency_ms),

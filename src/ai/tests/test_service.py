@@ -42,7 +42,7 @@ def test_stub_returns_an_answer_that_matches_the_schema():
         r = c.post("/v1/generate-structured", json=REQUEST, headers={"X-AITR-AI-Key": KEY})
     assert r.status_code == 200
     body = r.json()
-    assert body["model"]["provider"] == "stub"
+    assert body["invocation"]["model"]["provider"] == "stub"
     out = body["output"]
     assert set(out) == {"question", "difficulty", "cites_lines"}
     assert len(out["question"]) >= 5 and out["difficulty"] == "easy" and len(out["cites_lines"]) == 1
@@ -96,8 +96,9 @@ def test_ollama_adapter_sends_the_schema_and_records_model_provenance():
     assert sent["format"] == SCHEMA and sent["stream"] is False and sent["options"]["num_predict"] == 512
     body = r.json()
     assert body["output"]["difficulty"] == "medium"
-    assert body["model"] == {"provider": "ollama", "name": "qwen3.5:4b", "digest": "d8b0f5e9760c"}
-    assert (body["usage"]["input_tokens"], body["usage"]["output_tokens"]) == (41, 17)
+    inv = body["invocation"]
+    assert inv["model"] == {"provider": "ollama", "name": "qwen3.5:4b", "digest": "d8b0f5e9760c"}
+    assert (inv["input_tokens"], inv["output_tokens"], inv["attempts"], inv["outcome"]) == (41, 17, 1, "ok")
 
 
 @pytest.mark.parametrize("reply, fail, expected", [
