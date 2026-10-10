@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { Construction, Lock, SearchX } from 'lucide-react';
+import { Clock, Construction, Lock, SearchX } from 'lucide-react';
 import { Card } from '../components/ui/Card';
 
 function Centered({ children }: { children: ReactNode }) {
@@ -23,6 +23,16 @@ export function Denied() {
     <Centered>
       <Card title="You don't have access to this page" icon={Lock}>
         <p className="text-sm text-ink-muted">This page belongs to another role or workspace. An Owner can add you.</p>
+      </Card>
+    </Centered>
+  );
+}
+
+export function LinkExpired() {
+  return (
+    <Centered>
+      <Card title="This link has expired" icon={Clock}>
+        <p className="text-sm text-ink-muted">Ask the company that invited you for a new link. Nothing you did before is lost.</p>
       </Card>
     </Centered>
   );
