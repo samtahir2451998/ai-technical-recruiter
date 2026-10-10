@@ -33,6 +33,46 @@ class Grounding(BaseModel):
     label_pattern: str = r"L(\d+)"
 
 
+class Verbatim(BaseModel):
+    """Every value at `field` must be quoted word-for-word from the `source_variable` text (case and spacing ignored).
+    `field` is a dot path; `[]` walks every item of a list, e.g. "claims[].quote"."""
+
+    model_config = ConfigDict(extra="forbid")
+    field: str
+    source_variable: str
+    min_chars: int = 3
+
+
+def _at_path(value: Any, path: str) -> list[Any]:
+    found = [value]
+    for part in path.split("."):
+        is_list = part.endswith("[]")
+        key = part[:-2] if is_list else part
+        nxt: list[Any] = []
+        for item in found:
+            child = item.get(key) if isinstance(item, dict) else None
+            if is_list:
+                nxt.extend(child if isinstance(child, list) else [])
+            elif child is not None:
+                nxt.append(child)
+        found = nxt
+    return found
+
+
+def _strings(value: Any) -> list[str]:
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, dict):
+        return [s for v in value.values() for s in _strings(v)]
+    if isinstance(value, list):
+        return [s for v in value for s in _strings(v)]
+    return []
+
+
+def _norm(text: str) -> str:
+    return " ".join(text.lower().split())
+
+
 class Guards(BaseModel):
     """Rules enforced in code after schema validation — the model is never trusted for these (benchmark P03-09)."""
 
@@ -44,6 +84,8 @@ class Guards(BaseModel):
     forbidden_terms: list[str] = Field(default_factory=list)
     #: A text field whose entire value is one of these (ignoring case, spaces and punctuation) is refused, e.g. "REJECT".
     forbidden_whole_values: list[str] = Field(default_factory=list)
+    #: Values that must be exact quotes from an input (e.g. a claim must quote the candidate's own words).
+    verbatim: list[Verbatim] = Field(default_factory=list)
 
     def problems(self, output: dict[str, Any], values: dict[str, str]) -> list[str]:
         found: list[str] = []
@@ -59,11 +101,17 @@ class Guards(BaseModel):
             if missing:
                 found.append(f"{self.grounding.field} cites lines that do not exist in the input: "
                              + ", ".join("L" + n for n in missing) + ". Cite only lines that are shown.")
-        texts = " ".join(str(v) for v in output.values() if isinstance(v, str))
+        for rule in self.verbatim:
+            source = _norm(values.get(rule.source_variable, ""))
+            for quote in _at_path(output, rule.field):
+                q = _norm(str(quote))
+                if len(q) < rule.min_chars or q not in source:
+                    found.append(f"{rule.field} must quote the input word for word; not found: {str(quote)[:80]!r}")
+        strings = _strings(output)  # nested fields too (e.g. items inside a list)
+        texts = " ".join(strings)
         hits = [t for t in self.forbidden_terms if re.search(rf"(?<!\w){re.escape(t)}(?!\w)", texts, re.IGNORECASE)]
         bare = {v.lower() for v in self.forbidden_whole_values}
-        hits += [str(v).strip() for v in output.values()
-                 if isinstance(v, str) and re.sub(r"[^a-z ]", "", v.lower()).strip() in bare]
+        hits += [v.strip() for v in strings if re.sub(r"[^a-z ]", "", v.lower()).strip() in bare]
         if hits:
             found.append("do not give hiring verdicts or outcomes (" + ", ".join(hits) + "); only ask about the work")
         return found

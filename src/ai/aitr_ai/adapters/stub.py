@@ -50,5 +50,8 @@ class StubAdapter:
     async def health(self) -> HealthResponse:
         return HealthResponse(status="ok", adapter=self.name, model_reachable=True)
 
+    async def warm_up(self) -> bool:
+        return True
+
     async def model_info(self) -> ModelInfo:
         return ModelInfo(model=self.MODEL, license=None, context_tokens=None)

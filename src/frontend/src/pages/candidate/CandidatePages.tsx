@@ -38,13 +38,16 @@ export function CandidateInvitations() {
           </dl>
           <div className="mt-6 border-t border-line pt-5">
             {me.onboardingComplete ? (
-              <p className="text-sm text-ink-muted">
-                You're all set. The assessment itself opens in a later release; the company will contact you.
-                {me.notices.some((n) => n.kind === 'Choice') && (
-                  <> You can change your camera choice on the{' '}
-                    <Link to="/candidate/privacy" className="font-semibold text-primary underline">Privacy</Link> page.</>
-                )}
-              </p>
+              <>
+                <p className="text-sm text-ink-muted">
+                  You're all set. The assessment takes about 30 minutes and saves as you go.
+                  {me.notices.some((n) => n.kind === 'Choice') && (
+                    <> You can change your camera choice on the{' '}
+                      <Link to="/candidate/privacy" className="font-semibold text-primary underline">Privacy</Link> page.</>
+                  )}
+                </p>
+                <div className="mt-4"><Button onClick={() => navigate('/candidate/assessment')}>Open my assessment</Button></div>
+              </>
             ) : (
               <Button onClick={() => navigate('/candidate/onboarding')}>Read and agree</Button>
             )}

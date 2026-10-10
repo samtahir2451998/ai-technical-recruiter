@@ -45,7 +45,8 @@ class RunPromptRequest(BaseModel):
 
 def build_adapter(settings: Settings) -> InferenceAdapter:
     if settings.adapter == "ollama":
-        return OllamaAdapter(settings.ollama_url, settings.model, timeout_s=settings.timeout_s, license_id=settings.model_license)
+        return OllamaAdapter(settings.ollama_url, settings.model, timeout_s=settings.timeout_s, license_id=settings.model_license,
+                             keep_alive=settings.keep_alive)
     if settings.adapter == "stub":
         return StubAdapter()
     raise RuntimeError(f"Unknown AITR_AI_ADAPTER '{settings.adapter}' (use 'ollama' or 'stub').")
@@ -74,6 +75,11 @@ def create_app(settings: Settings | None = None, adapter: InferenceAdapter | Non
     @app.get("/health", response_model=HealthResponse, dependencies=[Depends(require_key)])
     async def health(a: Adapter) -> HealthResponse:
         return await a.health()
+
+    @app.post("/v1/warmup", dependencies=[Depends(require_key)])
+    async def warmup(a: Adapter) -> dict:
+        """Called when an interview starts so the first question does not wait for the model to load."""
+        return {"ready": await a.warm_up()}
 
     @app.get("/v1/model", response_model=ModelInfo, dependencies=[Depends(require_key)])
     async def model(a: Adapter) -> ModelInfo:

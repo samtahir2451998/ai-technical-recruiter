@@ -1,0 +1,97 @@
+using System.Collections.Concurrent;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Aitr.SharedKernel.Ai;
+
+namespace Aitr.IntegrationTests.Infrastructure;
+
+/// <summary>Deterministic stand-in for the AI service: scripted answers per prompt, no GPU, no network.</summary>
+public sealed class FakeAiGateway : IAiGateway
+{
+    public ConcurrentQueue<(string PromptId, IReadOnlyDictionary<string, string> Variables)> Calls { get; } = new();
+
+    /// <summary>Prompts that answer "unavailable" (outage) or "invalid output" (guards refused) until removed.</summary>
+    public ConcurrentDictionary<string, AiOutcome> Failures { get; } = new();
+
+    private int _warmUps;
+
+    public int WarmUps => Volatile.Read(ref _warmUps);
+
+    public Task<bool> WarmUpAsync(CancellationToken cancellationToken = default)
+    {
+        Interlocked.Increment(ref _warmUps);
+        return Task.FromResult(true);
+    }
+
+    public Task<AiPromptResult> RunPromptAsync(string promptId, IReadOnlyDictionary<string, string> variables, CancellationToken cancellationToken = default)
+    {
+        Calls.Enqueue((promptId, variables));
+        var invocation = new AiInvocation(Guid.NewGuid().ToString(), promptId, 1, "hash", "input", "fake-model", "fake-digest", 1, "ok", 100, 20, 5);
+        if (Failures.TryGetValue(promptId, out var failure))
+        {
+            return Task.FromResult(new AiPromptResult(failure, null, failure == AiOutcome.InvalidOutput ? invocation with { Outcome = "invalid_output", Attempts = 3 } : null));
+        }
+        var json = promptId switch
+        {
+            "interview.claims" => JsonSerializer.Serialize(new
+            {
+                claims = new[] { new { claim = "Built a payments API", quote = variables["answers"][..Math.Min(20, variables["answers"].Length)], skill = "ASP.NET Core" } },
+            }),
+            "interview.claim_follow_up" => """{"about_claim":"Built a payments API","question":"How did you design the payments API?"}""",
+            "interview.follow_up" => """{"question":"Why did you choose the approach on line 1?","cites":["L1"],"difficulty":"medium","checks":"Explains the trade-off"}""",
+            _ => throw new InvalidOperationException("Unexpected prompt " + promptId),
+        };
+        return Task.FromResult(new AiPromptResult(AiOutcome.Ok, JsonDocument.Parse(json).RootElement.Clone(), invocation));
+    }
+}
+
+/// <summary>A clock the test can move forward (e.g. past the Stage 2 deadline).</summary>
+public sealed class MovableClock : TimeProvider
+{
+    private TimeSpan _offset;
+
+    public override DateTimeOffset GetUtcNow() => DateTimeOffset.UtcNow + _offset;
+
+    public void Advance(TimeSpan by) => _offset += by;
+}
+
+public sealed record AssessmentItemDto(Guid Id, int Stage, string Kind, string Status, string? Question, string? About, bool ByAgent, string? Answer, string? Draft, string? Note);
+
+public sealed record AssessmentDto(bool Started, bool CanStart, string? CannotStartReason, string State, int Stage, bool SystemPaused, int? SecondsLeft,
+    Guid? CurrentItemId, List<AssessmentItemDto> Items)
+{
+    public AssessmentItemDto Current => Items.Single(i => i.Id == CurrentItemId);
+}
+
+public static class InterviewTestKit
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    public static async Task<AssessmentDto> GetAsync(HttpClient candidate) =>
+        (await candidate.GetFromJsonAsync<AssessmentDto>("/api/v1/candidate/assessment", Json))!;
+
+    public static async Task<AssessmentDto> PostAsync(HttpClient candidate, string path, object? body = null)
+    {
+        var response = await candidate.PostAsJsonAsync("/api/v1/candidate/assessment" + path, body ?? new { });
+        Assert.True(response.IsSuccessStatusCode, path + " -> " + (int)response.StatusCode + " " + await response.Content.ReadAsStringAsync());
+        return (await response.Content.ReadFromJsonAsync<AssessmentDto>(Json))!;
+    }
+
+    public static Task<AssessmentDto> AnswerAsync(HttpClient candidate, Guid itemId, string text) =>
+        PostAsync(candidate, $"/items/{itemId}/answer", new { text });
+
+    /// <summary>Waits (up to 10 s) for the background Interview Agent to reach a state.</summary>
+    public static async Task<AssessmentDto> WaitForAsync(HttpClient candidate, Func<AssessmentDto, bool> condition)
+    {
+        for (var i = 0; i < 200; i++)
+        {
+            var view = await GetAsync(candidate);
+            if (condition(view))
+            {
+                return view;
+            }
+            await Task.Delay(50);
+        }
+        throw new TimeoutException("Assessment did not reach the expected state: " + JsonSerializer.Serialize(await GetAsync(candidate)));
+    }
+}

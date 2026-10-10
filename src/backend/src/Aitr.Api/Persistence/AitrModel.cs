@@ -11,6 +11,7 @@ internal static class AitrModel
         typeof(Aitr.Modules.IdentityTenant.IdentityTenantModuleMarker).Assembly,
         typeof(Aitr.Modules.Audit.AuditModuleMarker).Assembly,
         typeof(Aitr.Modules.Candidates.CandidatesModuleMarker).Assembly,
+        typeof(Aitr.Modules.Assessments.AssessmentsModuleMarker).Assembly,
     ]);
 
     public static Assembly MigrationsAssembly => typeof(AitrModel).Assembly;

@@ -1,10 +1,12 @@
 # P01-09: baseline CI. Linux runners only (cheapest within the free 2,000 min/month for private repos).
 name: ci
 
+# Owner 2026-10-10: save minutes — run only for pull requests that are ready (not drafts), never again after merging
+# to main (main only receives merges of branches that already passed). Manual run available from the Actions tab.
 on:
   pull_request:
-  push:
-    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -15,6 +17,7 @@ concurrency:
 
 jobs:
   backend:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -47,6 +50,7 @@ jobs:
       - run: dotnet test Aitr.slnx -c Release --no-build --logger "console;verbosity=normal"
 
   frontend:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -69,6 +73,7 @@ jobs:
 
   ai:
     # P03: local AI service. Tests use the deterministic stub and a simulated Ollama — no GPU, no model download.
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -85,6 +90,7 @@ jobs:
       - run: python -m pytest -q
 
   checks:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     permissions:
       contents: read

@@ -11,14 +11,17 @@ Retention values are **proposals** pending D03 per-market legal review. No candi
 | candidates | ✔ (**fixed in P00-05**) | Restricted-PII | email, name | tenant policy; default 12 months after decision | same person in 2 tenants = 2 records; erasure on request |
 | invitations (`candidate_invitations`) | ✔ | Secret (token hash) | — | 30 d after expiry | token stored as HMAC only; token travels only in the email (URL fragment) |
 | candidate_access_codes | ✔ | Secret (code hash) | — | delete 30 d after expiry (job TBD) | 6-digit code, HMAC only, single use |
-| assessment_sessions, stage_attempts | ✔ | Restricted-Assessment | via candidate | with candidate | |
+| assessment_sessions, stage_attempts | ✔ | Restricted-Assessment | via candidate | with candidate | one per invitation (P04-01); stage, deadlines, credit-consumed time |
+| interview_items (built instead of interview_turns) | ✔ | Restricted-Assessment | answer text, drafts | with candidate | question + answer per item; drafts overwritten on submit |
+| candidate_claims | ✔ | Restricted-Assessment | quotes of the candidate's own words | with candidate | always 'Unverified' until evidence (Phase 7) |
+| session_events | ✔ | Restricted-Assessment | none (event kind + paste size only, never content) | with candidate | append-only; integrity hooks (#138); never used to fail anyone |
 | executions, execution_tests | ✔ (**tenant_id added**) | Restricted-Assessment | code output may contain PII | with candidate | stdout/stderr stored as redacted refs only |
 | interview_turns | ✔ | Restricted-Assessment | transcript text | with candidate | raw audio not retained by default |
 | evidence | ✔ | Restricted-Assessment | artifacts | with candidate | encrypted object store, sha256 |
 | competency_scores, evidence_links | ✔ (**tenant_id added to links**) | Restricted-Assessment | scores | with candidate | |
 | review_decisions | ✔ | Restricted-Assessment | reviewer and verdict | legal hold possible | human decision audit |
 | consent_records | ✔ | Restricted-PII | consent history | longest of candidate data or legal minimum | proves lawful basis |
-| model_invocations | ✔ | Internal | none (no prompts with PII) | 12 months | model digest, prompt version |
+| model_invocations | ✔ | Internal | none (hashes and counts only, no prompt/output text) | 12 months | append-only; model digest, prompt id/version/hash, input hash, tokens, latency |
 | audit_events | ✔ | Confidential | actor refs | per policy (append-only) | no secret payloads |
 | outbox_events | ✔ | Confidential | may reference IDs | delete 7 d after processed | |
 | jobs, role_templates, role_competencies, scenarios | ✔ (NULL = platform) | Confidential | — | life of account | |

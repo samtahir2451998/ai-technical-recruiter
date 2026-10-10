@@ -10,7 +10,11 @@ export default defineConfig({
   envPrefix: 'VITE_PUBLIC_',
   server: {
     // Same-origin API in development: the browser talks to Vite, Vite forwards /api to the local ASP.NET API.
-    proxy: { '/api': { target: 'https://localhost:7160', changeOrigin: true, secure: false } },
+    proxy: {
+      '/api': { target: 'https://localhost:7160', changeOrigin: true, secure: false },
+      // Live interview updates (SignalR, WebSocket with long-polling fallback).
+      '/hubs': { target: 'https://localhost:7160', changeOrigin: true, secure: false, ws: true },
+    },
   },
   preview: {
     proxy: { '/api': { target: 'https://localhost:7160', changeOrigin: true, secure: false } },

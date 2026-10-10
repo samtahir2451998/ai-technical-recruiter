@@ -91,3 +91,33 @@ export interface InvitationPreview {
   expiresAt: string;
   maskedEmail: string;
 }
+
+/** Typed interview (Phase 4). Future questions are never sent before their turn. */
+export interface AssessmentItem {
+  id: string;
+  stage: number;
+  kind: 'Fixed' | 'ClaimFollowUp' | 'CodeFollowUp';
+  status: 'Generating' | 'Open' | 'Answered' | 'Skipped' | 'TimedOut' | 'NotAssessed';
+  question: string | null;
+  about: string | null;
+  byAgent: boolean;
+  answer: string | null;
+  draft: string | null;
+  draftSavedAt: string | null;
+  note: string | null;
+}
+
+export interface Assessment {
+  started: boolean;
+  canStart: boolean;
+  cannotStartReason: string | null;
+  state: 'NotStarted' | 'Stage1' | 'Stage2' | 'Stage3' | 'Completed';
+  stage: number;
+  systemPaused: boolean;
+  secondsLeft: number | null;
+  stage2Minutes: number;
+  currentItemId: string | null;
+  items: AssessmentItem[];
+  roleTitle: string;
+  contentVersion: string;
+}
