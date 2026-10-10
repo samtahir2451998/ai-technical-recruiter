@@ -24,18 +24,30 @@ const roleLabel: Record<Exclude<PortalId, 'candidate'>, string> = {
   platform: 'Platform admin',
 };
 
-const buildPhase: Record<PortalId, string> = {
-  recruiter: 'Phase 8',
-  evaluator: 'Phase 7',
-  admin: 'Phase 2',
-  platform: 'Phase 10',
-  candidate: 'Phase 4',
+/** Which phase builds each not-yet-built screen (from the GitHub milestones), so placeholders never promise a finished phase. */
+const buildPhase: Record<PortalId, Record<string, string>> = {
+  recruiter: {
+    overview: 'Phase 8', jobs: 'Phase 8', sessions: 'Phase 4', flow: 'Phase 8', blueprints: 'Phase 8',
+    briefs: 'Phase 7', 'signal-health': 'Phase 8',
+  },
+  evaluator: { queue: 'Phase 7', decisions: 'Phase 7' },
+  admin: { audit: 'Phase 8', billing: 'Phase 9', settings: 'Phase 9' },
+  platform: {},
+  candidate: { status: 'Phase 8', profile: 'Phase 8' },
 };
+
+const defaultPhase: Record<PortalId, string> = {
+  recruiter: 'Phase 8', evaluator: 'Phase 7', admin: 'Phase 9', platform: 'Phase 10', candidate: 'Phase 8',
+};
+
+export function phaseFor(portal: PortalId, page: string): string {
+  return buildPhase[portal][page] ?? defaultPhase[portal];
+}
 
 function PageFromParam({ portal }: { portal: PortalId }) {
   const { page = '' } = useParams();
   const title = page.replace(/-/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
-  return <PortalPlaceholder title={title} phase={buildPhase[portal]} />;
+  return <PortalPlaceholder title={title} phase={phaseFor(portal, page)} />;
 }
 
 function TenantPortal({ portal }: { portal: StaffPortal }) {
