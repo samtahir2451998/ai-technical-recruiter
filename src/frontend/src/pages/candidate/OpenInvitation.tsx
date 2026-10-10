@@ -155,7 +155,7 @@ export function OpenInvitation() {
       <Button className="h-11 w-full" disabled={busy} onClick={() => void sendCode()}>
         {busy ? 'Sending…' : 'Email me a code'}
       </Button>
-      <p className="mt-4 text-xs text-ink-muted">Nothing starts yet. Next you'll read how your data is used and choose about the camera.</p>
+      <p className="mt-4 text-xs text-ink-muted">Nothing starts yet. Next you'll read how your data is used before anything begins.</p>
     </AuthShell>
   );
 }

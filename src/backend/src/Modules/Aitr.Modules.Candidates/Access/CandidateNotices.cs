@@ -19,6 +19,12 @@ public enum NoticeKind
     Choice,
 }
 
+/// <summary>Notice keys with special handling.</summary>
+public static class NoticeKeys
+{
+    public const string CameraPresence = "camera-presence";
+}
+
 /// <summary>Current candidate notices (P02-07). Replaceable so wording can come from per-workspace policy later (C1).</summary>
 public interface ICandidateNoticeCatalog
 {

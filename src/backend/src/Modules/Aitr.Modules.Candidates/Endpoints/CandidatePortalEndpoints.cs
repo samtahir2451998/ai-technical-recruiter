@@ -37,6 +37,7 @@ internal static class CandidatePortalEndpoints
         var invitation = await db.Set<CandidateInvitation>().AsNoTracking().SingleAsync(i => i.Id == access.InvitationId);
         var candidate = await db.Set<Candidate>().AsNoTracking().SingleAsync(c => c.Id == access.CandidateId);
         var latest = await Onboarding.LatestAnswersAsync(db, candidate.Id);
+        var current = await Onboarding.NoticesForAsync(notices, workspaces, access.TenantId);
         return TypedResults.Ok(new CandidateMeResponse(
             await workspaces.ActiveNameAsync(access.TenantId) ?? string.Empty,
             invitation.RoleTitle,
@@ -44,17 +45,18 @@ internal static class CandidatePortalEndpoints
             candidate.Email,
             InvitationEndpoints.StatusOf(invitation, clock.GetUtcNow()),
             invitation.ExpiresAt,
-            Onboarding.IsComplete(notices.Current, latest),
-            Onboarding.States(notices.Current, latest)));
+            Onboarding.IsComplete(current, latest),
+            Onboarding.States(current, latest)));
     }
 
     private static async Task<Results<NoContent, ValidationProblem, ProblemHttpResult>> RecordAsync(
-        RecordConsentsRequest body, RequestContext request, DbContext db, ICandidateNoticeCatalog notices, IAuditLog audit, TimeProvider clock)
+        RecordConsentsRequest body, RequestContext request, DbContext db, ICandidateNoticeCatalog notices, IWorkspaceDirectory workspaces,
+        IAuditLog audit, TimeProvider clock)
     {
         var access = request.Candidate!;
         var answers = body.Answers ?? [];
         var errors = new Dictionary<string, string[]>();
-        var current = notices.Current.ToDictionary(n => n.Key);
+        var current = (await Onboarding.NoticesForAsync(notices, workspaces, access.TenantId)).ToDictionary(n => n.Key);
 
         if (answers.Count == 0 || answers.Select(a => a.Key).Distinct().Count() != answers.Count)
         {

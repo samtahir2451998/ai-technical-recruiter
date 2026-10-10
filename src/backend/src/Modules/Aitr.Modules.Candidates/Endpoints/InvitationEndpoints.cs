@@ -34,9 +34,11 @@ internal static class InvitationEndpoints
     internal static string StatusOf(CandidateInvitation i, DateTimeOffset now) =>
         i.Status == InvitationStatus.Revoked ? InvitationStatus.Revoked : i.ExpiresAt <= now ? "Expired" : i.Status;
 
-    private static async Task<Ok<List<InvitationResponse>>> ListAsync(DbContext db, TimeProvider clock, ICandidateNoticeCatalog notices)
+    private static async Task<Ok<List<InvitationResponse>>> ListAsync(DbContext db, TimeProvider clock, ICandidateNoticeCatalog notices,
+        IWorkspaceDirectory workspaces, RequestContext request)
     {
         var now = clock.GetUtcNow();
+        var current = await Onboarding.NoticesForAsync(notices, workspaces, request.TenantId!.Value);
         var invitations = await db.Set<CandidateInvitation>().AsNoTracking().OrderByDescending(i => i.CreatedAt).Take(500).ToListAsync();
         var candidateIds = invitations.Select(i => i.CandidateId).Distinct().ToList();
         var people = await db.Set<Candidate>().AsNoTracking().Where(c => candidateIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id);
@@ -47,7 +49,7 @@ internal static class InvitationEndpoints
         return TypedResults.Ok(invitations.Select(i => new InvitationResponse(
             i.Id, i.CandidateId, people[i.CandidateId].Email, people[i.CandidateId].DisplayName, i.RoleTitle, StatusOf(i, now),
             i.ExpiresAt, i.CreatedAt, i.FirstOpenedAt,
-            consents.TryGetValue(i.CandidateId, out var latest) && Onboarding.IsComplete(notices.Current, latest))).ToList());
+            consents.TryGetValue(i.CandidateId, out var latest) && Onboarding.IsComplete(current, latest))).ToList());
     }
 
     private static async Task<Results<Created<InvitationResponse>, ValidationProblem>> InviteAsync(

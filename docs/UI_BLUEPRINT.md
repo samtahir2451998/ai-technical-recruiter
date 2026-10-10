@@ -9,7 +9,7 @@
 ## 1. Design principles (what makes this UI different)
 1. **Evidence before score.** Every number on screen is one click from its proof: artifact hash, test run, transcript span, rubric anchor, reviewer. Scores without evidence render as `NOT_ASSESSED`.
 2. **Deterministic first.** Test results are shown in a locked, visually distinct "Facts" band above any AI narrative; AI text can never restyle or hide them.
-3. **Humans decide.** AI gives skill scores, an overall rating and a suggested verdict; a person confirms or overrides. No auto-reject. Recruiters may sort by AI rating, always shown with uncertainty and NOT_ASSESSED warnings (D17).
+3. **Humans decide.** AI gives skill scores, an overall rating and a AI suggestion; a person confirms or overrides. No auto-reject. Recruiters may sort by AI rating, always shown with uncertainty and NOT_ASSESSED warnings (D17).
 4. **Uncertainty is visible.** Confidence bands and NOT_ASSESSED appear as first-class states, not hidden.
 5. **Camera-optional, biometric-free.** Integrity signals are non-biometric (focus loss, paste volume, environment/tool rule breaks) and always "for human review".
 6. **One shell, five workspaces.** Single SPA shell; workspace = role × tenant. Hidden menus are convenience only; the API authorizes.
@@ -59,7 +59,7 @@ Filters: Job ▾ Status ▾ (Invited · Started · Completed · Needs review · 
 │ Candidate    │ Campaign   │ Status    │ Deadline     │ Review state       │ Actions              │
 │ C-7Q2 (name) │ BE-Sr v3   │ Completed │ —            │ Awaiting evaluator │ Open · Resend · Revoke│
 └──────────────┴────────────┴───────────┴──────────────┴────────────────────┴──────────────────────┘
-Default sort = invitation date. Optional AI rating column (with ± range and NOT_ASSESSED warning) and AI suggested verdict chip; human-confirmed verdict shown separately (D17).
+Default sort = invitation date. Optional AI rating column (with ± range and NOT_ASSESSED warning) and AI suggestion chip; human decision shown separately (D17).
 Sorts: tests passed, completion date, review state, deadline, AI rating.
 ```
 
@@ -254,7 +254,7 @@ Goal: match what buyers expect from top competitors (table stakes) **with our ow
 
 ### 15.2 Stand-out features (widened)
 1. **Evidence Trail** report (replaces video-first replay): claim → artifact hash → test run → transcript span → rubric anchor → reviewer.
-2. **Hiring Assistant agent (owner approved 2026-10-09):** after reviews are done, drafts a **Decision Brief** — strengths, gaps, open questions for the next interview, NOT_ASSESSED areas, reviewer disagreements — every line cited to evidence. It proposes a **suggested verdict** (Advance / Do not advance / Hold) with citations and uncertainty; the recruiter **confirms or overrides with a reason** — the AI verdict alone never changes candidate status (D17). Also drafts candidate feedback (opt-in) and next-step emails for human approval.
+2. **Hiring Assistant agent (owner approved 2026-10-09):** after reviews are done, drafts a **Decision Brief** — strengths, gaps, open questions for the next interview, NOT_ASSESSED areas, reviewer disagreements — every line cited to evidence. It proposes a **AI suggestion** (Advance / Do not advance / Hold) with citations and uncertainty; the recruiter **confirms or overrides with a reason** — the AI suggestion alone never changes candidate status (D17). Also drafts candidate feedback (opt-in) and next-step emails for human approval.
 3. Agent Supervision Arena with deliberately defective AI scenarios.
 6. **Integrity Agent (D28):** real-time auto-pause/resume on camera absence, targeted own-code follow-ups on paste/tab-switch, stronger Stage 3 if camera declined, evidence-cited Integrity Summary with confidence level in the Decision Brief; never fails a candidate.
 4. Blind second opinion, guest reviewer link, hand-off tracker.

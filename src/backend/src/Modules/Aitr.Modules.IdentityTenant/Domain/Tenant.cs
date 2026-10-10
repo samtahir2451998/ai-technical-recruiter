@@ -15,6 +15,9 @@ public sealed class Tenant
 
     public string Status { get; set; } = TenantStatus.Active;
 
+    /// <summary>Camera presence check for candidates (D34: off by default; an Owner switches it on in Policies).</summary>
+    public bool CameraPresenceEnabled { get; set; }
+
     public DateTimeOffset CreatedAt { get; init; }
 }
 

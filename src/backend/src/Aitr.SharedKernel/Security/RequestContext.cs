@@ -68,6 +68,7 @@ public static class Permissions
     public const string ManageJobs = "jobs.manage";
     public const string ReviewScores = "scores.review";
     public const string InviteCandidates = "candidates.invite";
+    public const string ManagePolicies = "policies.manage";
 }
 
 /// <summary>Endpoint metadata: the permission a tenant-scoped endpoint requires.</summary>

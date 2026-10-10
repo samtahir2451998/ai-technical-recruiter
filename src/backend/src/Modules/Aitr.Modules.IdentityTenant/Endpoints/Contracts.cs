@@ -12,6 +12,8 @@ public sealed record UpdateMemberRequest(string? Role, bool? CanReviewScores, st
 
 public sealed record ApproveJoinRequest(string Role, bool CanReviewScores);
 
+public sealed record WorkspacePolicies(bool CameraPresenceEnabled);
+
 public sealed record MeResponse(
     Guid Id,
     string Email,

@@ -90,3 +90,8 @@ PostgreSQL (D02); credits charged at assessment start, no refund on quit, free r
 - Decisions: **D29 Paddle** (invoices + bank transfer during pilot), **D30 SMTP2GO free** via MailKit (MIT), **D31 break-glass** solo + reason + 2 h + alert, **D32 super admin stays Phase 10**, **D33 Pakistan first, lawyer before first paying customer**.
 - Code added: SMTP sender (`Email:Smtp:*` secrets, see LOCAL_SETUP.md "Email"), daily cleanup of expired codes (30 days, `app.purge_expired_codes`). Migrations applied to aitr_dev. Backend 63/63, frontend 15/15.
 - Owner action later: create SMTP2GO account + verify sender domain (no real email until then); apply to Paddle when first card payment is needed.
+
+## Update 2026-10-10 (night 3): Phase 2 CLOSED; legal-risk reductions
+- PR #130 merged (CI green); issues #24, #25, #27 closed; **Phase 2 milestone closed (9/9)**.
+- Follow-up branch `p02-camera-optin-ai-suggestion`: **D34 camera presence OFF by default** (Owner switches on in Admin > Policies; `PATCH /tenants/{id}/policies`, permission `policies.manage`), **D35 "AI suggestion" wording** (never "verdict"; fixed note), D33 updated (pilot agreement `docs/PILOT_AGREEMENT_DRAFT.md`, templates, one compliance check before large EU/US customers), legal summary `docs/LEGAL_QUESTION_FOR_AI_REVIEW.txt`.
+- **Next:** Phase 3 (Local AI foundation) — needs owner OK for model downloads (Ollama / Qwen) after licence checks.
