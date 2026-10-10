@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import string
 import sys
 from pathlib import Path
@@ -23,6 +24,54 @@ DEFAULT_DIR = Path(__file__).resolve().parent.parent / "prompts"
 MAX_VARIABLE_CHARS = 12_000
 
 
+class Grounding(BaseModel):
+    """Every reference in `field` (e.g. "L20-L35") must name a line label that starts a line in the `source_variable` text."""
+
+    model_config = ConfigDict(extra="forbid")
+    field: str
+    source_variable: str
+    label_pattern: str = r"L(\d+)"
+
+
+class Guards(BaseModel):
+    """Rules enforced in code after schema validation — the model is never trusted for these (benchmark P03-09)."""
+
+    model_config = ConfigDict(extra="forbid")
+    #: Output field -> variable name: the field is overwritten with the caller's value (e.g. requested difficulty).
+    fixed_from_variables: dict[str, str] = Field(default_factory=dict)
+    grounding: Grounding | None = None
+    #: Words or phrases that must not appear in any text field (whole words, case-insensitive), e.g. verdicts (D35).
+    forbidden_terms: list[str] = Field(default_factory=list)
+    #: A text field whose entire value is one of these (ignoring case, spaces and punctuation) is refused, e.g. "REJECT".
+    forbidden_whole_values: list[str] = Field(default_factory=list)
+
+    def problems(self, output: dict[str, Any], values: dict[str, str]) -> list[str]:
+        found: list[str] = []
+        if self.grounding:
+            pattern = re.compile(self.grounding.label_pattern)
+            # Only labels that start a line count; "L999" mentioned inside a comment is not a real line (INJ-08).
+            present = set(re.findall(r"(?m)^[ \t]*" + self.grounding.label_pattern, values.get(self.grounding.source_variable, "")))
+            refs = output.get(self.grounding.field) or []
+            cited = [n for ref in (refs if isinstance(refs, list) else [refs]) for n in pattern.findall(str(ref))]
+            if not cited:
+                found.append(f"{self.grounding.field} must cite at least one line that exists in the input")
+            missing = sorted({n for n in cited if n not in present}, key=int)
+            if missing:
+                found.append(f"{self.grounding.field} cites lines that do not exist in the input: "
+                             + ", ".join("L" + n for n in missing) + ". Cite only lines that are shown.")
+        texts = " ".join(str(v) for v in output.values() if isinstance(v, str))
+        hits = [t for t in self.forbidden_terms if re.search(rf"(?<!\w){re.escape(t)}(?!\w)", texts, re.IGNORECASE)]
+        bare = {v.lower() for v in self.forbidden_whole_values}
+        hits += [str(v).strip() for v in output.values()
+                 if isinstance(v, str) and re.sub(r"[^a-z ]", "", v.lower()).strip() in bare]
+        if hits:
+            found.append("do not give hiring verdicts or outcomes (" + ", ".join(hits) + "); only ask about the work")
+        return found
+
+    def finalize(self, output: dict[str, Any], values: dict[str, str]) -> dict[str, Any]:
+        return {**output, **{field: values[var] for field, var in self.fixed_from_variables.items()}}
+
+
 class PromptVersion(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -35,6 +84,7 @@ class PromptVersion(BaseModel):
     json_schema: dict[str, Any]
     max_output_tokens: int = 512
     temperature: float = 0.2
+    guards: Guards | None = None
 
     @property
     def variables(self) -> set[str]:
@@ -53,6 +103,14 @@ class PromptVersion(BaseModel):
             task=self.id,
             messages=[ChatMessage(role="system", content=fill(self.system)), ChatMessage(role="user", content=fill(self.user_template))],
             json_schema=self.json_schema, max_output_tokens=self.max_output_tokens, temperature=self.temperature)
+
+
+def guard_hooks(prompt: "PromptVersion", values: dict[str, str]):
+    """(check, finalize) callables for run_structured, or (None, None) when the prompt has no guards."""
+    if prompt.guards is None:
+        return None, None
+    g = prompt.guards
+    return (lambda out: g.problems(out, values)), (lambda out: g.finalize(out, values))
 
 
 def file_hash(path: Path) -> str:

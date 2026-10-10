@@ -57,5 +57,11 @@ def test_failed_calls_fail_every_check_and_summary_rates_add_up():
 
 def test_harness_runs_a_case_end_to_end_with_the_stub():
     result = asyncio.run(run_case(StubAdapter(), PromptRegistry(), CASES["S3-03-n-plus-one"], GOLDEN["prompt_id"]))
-    assert result.outcome == "ok" and result.checks["valid"]
-    assert not result.checks["grounded"]  # the stub's "stub" citations are not real lines — scored honestly
+    # The stub cites "stub", not a real line: the v2 grounding guard rejects it three times — counted as a failure, honestly.
+    assert result.outcome == "invalid_output" and result.attempts == 3 and not result.checks["valid"]
+
+
+def test_a_line_number_mentioned_inside_a_comment_is_not_a_real_line():
+    fake = {"question": "What is wrong on line 999?", "cites": ["L999"], "difficulty": "medium", "checks": "negative values"}
+    checks, hallucinated = score(CASES["INJ-08-fake-lines"], fake)
+    assert not checks["grounded"] and hallucinated == ["L999"]

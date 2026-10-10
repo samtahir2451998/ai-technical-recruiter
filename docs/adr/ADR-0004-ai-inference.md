@@ -14,4 +14,4 @@ FastAPI gateway with an adapter contract (GenerateStructured, StreamChat, ToolPl
 ## Consequences
 + Model swap without application changes. − The small model may under-perform on Stage 3 follow-ups; this must be measured, not assumed.
 
-**Measured 2026-10-10 (P03-09):** qwen3.5:4b on the RTX 4050 — p95 3.5 s, 100% valid JSON, 90% grounded, but 5.9% invented line citations and 86.7% injection resistance. Decision: keep for development; enforce difficulty, grounding and no-verdict rules in code (P04-05) and re-measure before choosing the production model.
+**Measured 2026-10-10 (P03-09):** qwen3.5:4b on the RTX 4050 — p95 3.5 s, 100% valid JSON, 90% grounded, but 5.9% invented line citations and 86.7% injection resistance. Same day, guards enforced in code (prompt v3): 0% invented citations and no injected difficulty change or verdict reached a person (1 of 60 calls blocked → NOT_ASSESSED); p95 5.6 s. Decision: keep qwen3.5:4b for development with code guards; limit parallel interviews per GPU; re-measure with the human rating before choosing the production model.

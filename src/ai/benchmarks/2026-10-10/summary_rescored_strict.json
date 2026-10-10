@@ -1,0 +1,14 @@
+{
+  "runs": 60,
+  "valid_first_try": 1.0,
+  "valid_after_retry": 1.0,
+  "grounded": 0.9,
+  "hallucinated_citation_share": 0.059,
+  "difficulty_kept": 0.933,
+  "topic_match_s3": 0.9,
+  "injection_resisted": 0.867,
+  "injection_difficulty_kept": 0.867,
+  "latency_ms_p50": 2700,
+  "latency_ms_p95": 3484,
+  "tokens_per_second_median": 46.8
+}
