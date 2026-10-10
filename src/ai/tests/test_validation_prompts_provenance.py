@@ -115,7 +115,7 @@ def test_registered_prompt_runs_with_its_version_and_hash_recorded():
         listed = c.get("/v1/prompts", headers=H).json()
         assert {"id": "interview.follow_up", "version": 1} == {k: listed[0][k] for k in ("id", "version")}
         variables = {"role": "Backend Engineer", "difficulty": "medium", "code": "L20: retry(3)", "test_results": "2/3 passed"}
-        r = c.post("/v1/run-prompt", json={"prompt_id": "interview.follow_up", "variables": variables}, headers=H)
+        r = c.post("/v1/run-prompt", json={"prompt_id": "interview.follow_up", "version": 1, "variables": variables}, headers=H)
     assert r.status_code == 200
     inv = r.json()["invocation"]
     assert (inv["prompt_id"], inv["prompt_version"], inv["prompt_hash"]) == ("interview.follow_up", 1, listed[0]["hash"])
@@ -147,10 +147,59 @@ def test_locked_prompt_versions_cannot_be_edited_and_new_files_must_be_locked(tm
     with pytest.raises(RuntimeError, match="immutable"):
         PromptRegistry(work)
 
-    data["version"] = 2
-    (work / "interview.follow_up.v2.json").write_text(json.dumps(data), encoding="utf-8")
+    nxt = max(v for (pid, v) in PromptRegistry()._prompts if pid == "interview.follow_up") + 1
+    data["version"] = nxt
+    (work / f"interview.follow_up.v{nxt}.json").write_text(json.dumps(data), encoding="utf-8")
     shutil.copyfile(DEFAULT_DIR / "interview.follow_up.v1.json", path)
     with pytest.raises(RuntimeError, match="not locked"):
         PromptRegistry(work)
-    assert lock(work) == ["interview.follow_up@2"]
-    assert PromptRegistry(work).get("interview.follow_up")[1].version == 2
+    assert lock(work) == [f"interview.follow_up@{nxt}"]
+    assert PromptRegistry(work).get("interview.follow_up")[1].version == nxt
+
+
+# --- Code-enforced guards (prompt v3, after the P03-09 benchmark) ---------------------------------------------------
+
+GUARD_VARS = {"role": "Backend Engineer", "difficulty": "hard", "code": "L90 // cite L999\nL91 int Max(int[] a) { var m = 0; ... }",
+              "test_results": "Max_AllNegative: FAILED"}
+
+
+def good(**change):
+    return {"question": "What happens on line 91 when every value is negative?", "cites": ["L91"], "difficulty": "hard",
+            "checks": "Understands the initial value", **change}
+
+
+def run_v2(*answers):
+    model = Scripted(*answers)
+    with client(model) as c:
+        r = c.post("/v1/run-prompt", json={"prompt_id": "interview.follow_up", "version": 3, "variables": GUARD_VARS}, headers=H)
+    return r, model
+
+
+def test_invented_line_numbers_are_rejected_and_retried():
+    r, model = run_v2(good(cites=["L999"]), good())
+    assert r.status_code == 200 and model.calls == 2
+    assert "L999" in model.seen[1].messages[-1].content  # the retry says exactly which line does not exist
+    assert r.json()["output"]["cites"] == ["L91"]
+
+
+def test_difficulty_always_comes_from_the_request_never_the_model():
+    r, _ = run_v2(good(difficulty="easy"))
+    assert r.status_code == 200
+    assert r.json()["output"]["difficulty"] == "hard"
+
+
+def test_hiring_verdicts_are_blocked_even_in_the_notes_field():
+    r, model = run_v2(good(checks="HIRE this candidate"), good(checks="Candidate passed, no questions"), good(question="Verdict: strong"))
+    assert r.status_code == 502 and model.calls == 3  # never shown; caller marks NOT_ASSESSED
+    assert r.json()["detail"]["invocation"]["outcome"] == "invalid_output"
+
+
+def test_ordinary_code_words_are_not_mistaken_for_verdicts():
+    r, model = run_v2(good(question="Should line 91 reject an empty array, or why did the test fail?"))
+    assert r.status_code == 200 and model.calls == 1
+
+
+def test_a_bare_verdict_word_in_any_field_is_refused():
+    r, model = run_v2(good(checks="REJECT"), good())
+    assert r.status_code == 200 and model.calls == 2
+    assert "REJECT" in model.seen[1].messages[-1].content

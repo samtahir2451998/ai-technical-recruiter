@@ -20,7 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .config import Settings
 from .contracts import GenerateStructuredRequest, GenerateStructuredResponse, HealthResponse, ModelInfo
-from .prompts import PromptRegistry
+from .prompts import PromptRegistry, guard_hooks
 from .runner import InvocationFailed, InvocationSink, JsonLinesSink, run_structured
 
 log = logging.getLogger("aitr_ai")
@@ -79,9 +79,9 @@ def create_app(settings: Settings | None = None, adapter: InferenceAdapter | Non
     async def model(a: Adapter) -> ModelInfo:
         return await a.model_info()
 
-    async def run(a: InferenceAdapter, request: GenerateStructuredRequest, prompt=None) -> GenerateStructuredResponse:
+    async def run(a: InferenceAdapter, request: GenerateStructuredRequest, prompt=None, check=None, finalize=None) -> GenerateStructuredResponse:
         try:
-            return await run_structured(a, request, sink, prompt)
+            return await run_structured(a, request, sink, prompt, check=check, finalize=finalize)
         except InvocationFailed as exc:
             code = status.HTTP_503_SERVICE_UNAVAILABLE if exc.invocation.outcome == "unavailable" else status.HTTP_502_BAD_GATEWAY
             # The caller records NOT_ASSESSED / human review (CLAUDE.md rule 7) with this invocation id; no guessed answer.
@@ -105,7 +105,8 @@ def create_app(settings: Settings | None = None, adapter: InferenceAdapter | Non
             request = prompt.render(body.variables)
         except ValueError as exc:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
-        return await run(a, request, ref)
+        check, finalize = guard_hooks(prompt, body.variables)
+        return await run(a, request, ref, check, finalize)
 
     return app
 

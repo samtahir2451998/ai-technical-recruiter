@@ -13,7 +13,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Callable, Protocol
 
 from .adapters.base import InferenceAdapter
 from .contracts import (AdapterAnswer, AdapterError, ChatMessage, GenerateStructuredRequest, GenerateStructuredResponse,
@@ -64,8 +64,15 @@ def input_hash(request: GenerateStructuredRequest) -> str:
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
+Check = Callable[[dict[str, Any]], list[str]]
+Finalize = Callable[[dict[str, Any]], dict[str, Any]]
+
+
 async def run_structured(adapter: InferenceAdapter, request: GenerateStructuredRequest, sink: InvocationSink,
-                         prompt: PromptRef | None = None, max_attempts: int = MAX_ATTEMPTS) -> GenerateStructuredResponse:
+                         prompt: PromptRef | None = None, max_attempts: int = MAX_ATTEMPTS,
+                         check: Check | None = None, finalize: Finalize | None = None) -> GenerateStructuredResponse:
+    """`check` adds code-enforced rules after schema validation (same bounded retry); `finalize` overwrites fields the
+    caller controls (e.g. difficulty) so the model's value is never used for them."""
     messages = list(request.messages)
     attempts = 0
     latency = 0
@@ -101,11 +108,14 @@ async def run_structured(adapter: InferenceAdapter, request: GenerateStructuredR
         tokens_in = add(tokens_in, last.usage.input_tokens)
         tokens_out = add(tokens_out, last.usage.output_tokens)
         problems = validate(last.output, request.json_schema)
+        if not problems and check is not None:
+            problems = check(last.output)
         if not problems:
-            return GenerateStructuredResponse(output=last.output, invocation=record("ok"))
+            output = finalize(last.output) if finalize is not None else last.output
+            return GenerateStructuredResponse(output=output, invocation=record("ok"))
         messages = messages + [
             ChatMessage(role="assistant", content=json.dumps(last.output, ensure_ascii=False)[:4_000]),
-            ChatMessage(role="user", content="That JSON does not match the schema: " + "; ".join(problems[:10])
+            ChatMessage(role="user", content="That answer is not acceptable: " + "; ".join(problems[:10])
                         + ". Reply again with corrected JSON only."),
         ]
 

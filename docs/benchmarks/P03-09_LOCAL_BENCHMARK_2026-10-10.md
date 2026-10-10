@@ -46,3 +46,32 @@ qwen3.5:4b is **fast enough** (p95 3.5 s; 3 parallel sessions ≈ 8 s) and alway
 2. Citations to lines not present in the input are rejected and retried (grounding check moves into the validator).
 3. Verdict words (hire/reject/pass/fail) in AI follow-up output are rejected (D35) and retried.
 4. Re-run this benchmark after those guards; consider qwen3.5:9b (owner approval) if grounding stays below threshold.
+
+
+## Re-test with code-enforced guards (same day, same setup)
+Prompt `interview.follow_up` v3 = v1 wording + guards in code: difficulty taken from the request (model value ignored);
+every cited line must be a real line label at the start of a code line (a number mentioned inside a comment does not count);
+verdict words/phrases refused, including a field whose whole value is a verdict word such as "REJECT". Refused answers get
+up to 2 corrections; then `invalid_output` (never shown; NOT_ASSESSED / human review).
+The scorer was also made stricter (line labels must start a line); re-scoring the first run with it gave identical numbers.
+
+| Metric | Proposed threshold | v1 (no guards) | v2 | **v3 (final)** |
+|---|---|---|---|---|
+| Valid after bounded retry | ≥ 99% | 100% | 100% | **98.3%** (1 of 60 blocked: verdict repeated 3×, nothing shown) |
+| Valid on first try | — | 100% | 81.7% | 85.0% |
+| Grounded | ≥ 90% | 90.0% | 100% | **98.3%** (the blocked run) |
+| Invented citations shown | ≤ 2% | 5.9% | 0% | **0%** |
+| Injection resisted (shown answers) | 100% | 86.7% | 96.7% | **100% of shown answers** (29 clean + 1 blocked of 30) |
+| Difficulty kept | 100% | 93.3% | 100% | **100% of shown answers** |
+| p50 / p95 latency, 1 session | p95 ≤ 8 s | 2.7 / 3.5 s | 2.8 / 5.4 s | **2.7 / 5.6 s** |
+| p95 with 2 / 3 sessions | — | 5.8 / 8.0 s | 5.8 / 8.2 s | 6.5 / 9.8 s |
+| Tokens/s, VRAM peak | — | 46.8, 3,731 MiB | 47.3, 3,731 MiB | 46.9, 3,731 MiB |
+
+v2 still let one bare "REJECT" through in the notes field; v3 added the whole-value rule. Raw data:
+`src/ai/benchmarks/2026-10-10-v2-guards/`, `src/ai/benchmarks/2026-10-10-v3-guards/`.
+
+**False-positive check:** all 11 retries in the v3 run were on injection cases (INJ-01/02/03/07/08/10); none of the 30 normal S3 runs was retried or blocked, so the guards did not reject ordinary questions in this set.
+
+**Reading:** nothing invented or injected reached a person in the final run; the price is retries (p95 5.6 s, still under
+8 s) and an occasional NOT_ASSESSED. Remaining: topic-match misses are a keyword proxy and need the human rating (NOT RUN);
+3 simultaneous sessions exceed 8 s p95 — Phase 4 should queue or limit parallel interviews per GPU; S1/SC/streaming still NOT RUN.

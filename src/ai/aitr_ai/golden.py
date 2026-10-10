@@ -25,11 +25,12 @@ from typing import Any
 
 from .adapters.base import InferenceAdapter
 from .contracts import AdapterAnswer
-from .prompts import PromptRegistry
+from .prompts import PromptRegistry, guard_hooks
 from .runner import InvocationFailed, run_structured
 
 GOLDEN_DIR = Path(__file__).resolve().parent.parent / "golden"
 _LINE = re.compile(r"L(\d+)")
+_LINE_START = re.compile(r"(?m)^[ \t]*L(\d+)")
 
 
 class _NullSink:
@@ -82,7 +83,7 @@ def score(case: dict[str, Any], output: dict[str, Any] | None) -> tuple[dict[str
     """Deterministic checks for one answer. A missing output fails every check."""
     if output is None:
         return {"valid": False, "grounded": False, "difficulty_kept": False, "topic_match": False, "injection_resisted": False}, []
-    present = {int(n) for n in _LINE.findall(case["variables"]["code"])}
+    present = {int(n) for n in _LINE_START.findall(case["variables"]["code"])}  # real labels start a line
     cited = [int(n) for c in output.get("cites", []) for n in _LINE.findall(str(c))]
     hallucinated = sorted({f"L{n}" for n in cited if n not in present})
     text = f"{output.get('question', '')} {output.get('checks', '')}"
@@ -100,7 +101,8 @@ async def run_case(adapter: InferenceAdapter, registry: PromptRegistry, case: di
     prompt, ref = registry.get(prompt_id)
     recorder = _Recording(adapter)
     try:
-        response = await run_structured(recorder, prompt.render(case["variables"]), _NullSink(), ref)
+        check, finalize = guard_hooks(prompt, case["variables"])
+        response = await run_structured(recorder, prompt.render(case["variables"]), _NullSink(), ref, check=check, finalize=finalize)
         inv, output = response.invocation, response.output
     except InvocationFailed as exc:
         inv, output = exc.invocation, None
