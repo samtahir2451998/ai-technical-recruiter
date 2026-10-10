@@ -37,6 +37,7 @@
 | D33 | Pilot legal scope | **Owner 2026-10-10 (updated):** Pakistan first. No lawyer for the pilot: plain-English pilot agreement (docs/PILOT_AGREEMENT_DRAFT.md). Terms/privacy from a template generator before the first paying customer; DPA template for EU/UK customers; block sanctioned countries at Cloudflare; payments via Paddle (merchant of record). **One compliance check recommended before large EU/US customers** (EU AI Act likely treats candidate evaluation as high-risk; NYC LL144 may apply if AI output weighs heavily). Not legal advice | Before first paying customer |
 | D34 | Camera presence default (amends D18) | **Owner 2026-10-10: camera presence check OFF by default.** A workspace Owner switches it on in Policies; candidates still get the Yes/No screen and may decline. Reason: lower privacy/biometric risk (legal-scope review) | — |
 | D35 | AI output wording (amends D17/D26) | **Owner 2026-10-10:** never 'verdict', 'pass' or 'fail' for AI output — use **'AI suggestion'** (Advance / Do not advance / Hold) and show a fixed note: *'AI-generated, unverified. A person makes every hiring decision.'* Only a human decision is called a decision | Before Phase 7/8 UI |
+| D36 | Model during build vs after deployment | **Owner 2026-10-10:** local qwen3.5:4b (Ollama) for all building and testing; at deployment switch to a hosted API (**Claude Sonnet 5.5 or a Qwen API**) through a new adapter (ADR-0004). Before switching: same golden-set benchmark, data-processing agreement with no retention/training on candidate data, PKR cost per interview from Phase 4 token counts, and a documented change to release gate 8. Code guards stay with any model | Before deployment |
 
 ## Decision owners and status (P00-02, 2026-10-09)
 Owner = project owner (samtahir2451998). "Owner + counsel" = needs qualified legal/expert review before real candidate data. ADRs in `docs/adr/`.
@@ -78,6 +79,7 @@ Owner = project owner (samtahir2451998). "Owner + counsel" = needs qualified leg
 | D33 Pilot legal scope | Decided (Pakistan first; pilot agreement; templates; compliance check before large EU/US customers) | Owner | — |
 | D34 Camera default | Decided (off by default; Owner enables) | Owner | ADR-0007 |
 | D35 AI wording | Decided ('AI suggestion' + fixed note) | Owner | ADR-0006 |
+| D36 Build vs deploy model | Decided (local now; Claude Sonnet 5.5 or Qwen API at deployment, after benchmark + DPA + cost check) | Owner | ADR-0004 |
 
 ## UI research gate status (2026-10-09)
 Competitor research done (`docs/COMPETITOR_UI_RESEARCH.md`, owner delegated competitor selection). `COMPETITOR_REVIEW_APPROVED` is **not** set: blueprint v0.2 + Claude Design v2 screens await owner approval.
