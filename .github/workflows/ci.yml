@@ -67,6 +67,23 @@ jobs:
       - name: Bundle secret / inline-script check
         run: npm run check:bundle
 
+  ai:
+    # P03: local AI service. Tests use the deterministic stub and a simulated Ollama — no GPU, no model download.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: src/ai
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: src/ai/requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+
   checks:
     runs-on: ubuntu-latest
     permissions:
