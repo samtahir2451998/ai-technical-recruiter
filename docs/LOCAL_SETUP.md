@@ -31,3 +31,18 @@ python -m pytest
 - Deploy: Cloudflare **frontend only**. Host ASP.NET API, SignalR, PostgreSQL and local AI separately, behind secure HTTPS endpoints and appropriate network restrictions. Configure specific origins, credential policies, secure tokens/session strategy, WebSocket upgrades, CSP and environment-specific API URLs. Do not expose database, model inference, or internal workers publicly.
 - Use Cloudflare Git integration/CI for frontend preview and release, explicit approval for real deployment, and safe SPA route fallback; no secrets embedded in Vite client bundles.
 - Keep all five role-based portals in the React SPA. Phase 0 competitor website links and owner-approved original UI remain mandatory before ANY frontend design/coding.
+
+## Email (D30)
+Development without settings writes emails to the local folder `%TEMP%\aitr-mail` (nothing is sent). To send real email through SMTP2GO
+(free: 1,000/month, 200/day), create an SMTP user in SMTP2GO, verify your sender domain there, then store the settings as user secrets
+(never in git):
+```powershell
+cd src/backend/src/Aitr.Api
+dotnet user-secrets set "Email:Smtp:Host" "mail.smtp2go.com"
+dotnet user-secrets set "Email:Smtp:Port" "587"
+dotnet user-secrets set "Email:Smtp:Username" "<smtp2go user>"
+dotnet user-secrets set "Email:Smtp:Password" "<smtp2go password>"
+dotnet user-secrets set "Email:Smtp:From" "Technical Recruiter <no-reply@your-domain>"
+```
+When `Email:Smtp:Host` is set the API sends real email (TLS required) and logs a warning at 90% of `Email:Smtp:DailyLimit` (default 200).
+Remove the Host secret to go back to the local folder.

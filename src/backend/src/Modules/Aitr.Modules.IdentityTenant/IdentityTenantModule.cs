@@ -18,6 +18,7 @@ public static class IdentityTenantModule
         services.AddSingleton<IValidateOptions<EmailCodeOptions>, EmailCodeOptionsValidator>();
         services.AddSingleton<EmailFingerprint>();
         services.AddSingleton<ILookupNormalizer, LowerInvariantLookupNormalizer>();
+        services.AddScoped<Aitr.SharedKernel.Tenancy.IWorkspaceDirectory, WorkspaceDirectory>();
 
         return services
             .AddIdentityCore<AppUser>(o =>

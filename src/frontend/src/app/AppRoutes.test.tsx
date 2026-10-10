@@ -22,7 +22,6 @@ const recruiterInAcme: Session = {
 
 describe('portal route guards', () => {
   it.each([
-    '/candidate/invitations',
     '/org/acme/recruiter/overview',
     '/org/acme/evaluator/queue',
     '/org/acme/admin/team',
@@ -30,6 +29,16 @@ describe('portal route guards', () => {
   ])('sends signed-out visitors from %s to sign-in', (path) => {
     renderAt(path);
     expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+  });
+
+  it('sends a candidate without a session back to their invitation email, never to staff sign-in', async () => {
+    renderAt('/candidate/invitations');
+    expect(await screen.findByRole('heading', { name: /Open the link from your invitation email/ })).toBeInTheDocument();
+  });
+
+  it('shows a clear message when an invitation link has no token', () => {
+    renderAt('/invite');
+    expect(screen.getByRole('heading', { level: 1, name: /This link doesn't work/ })).toBeInTheDocument();
   });
 
   it('blocks a recruiter from another company workspace (cross-tenant)', () => {

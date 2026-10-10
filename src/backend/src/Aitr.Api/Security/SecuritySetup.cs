@@ -2,6 +2,8 @@ using System.Security.Claims;
 using System.Threading.RateLimiting;
 using Aitr.Api.Email;
 using Aitr.Modules.Audit;
+using Aitr.Modules.Candidates;
+using Aitr.Modules.Candidates.Access;
 using Aitr.Modules.IdentityTenant;
 using Aitr.SharedKernel.Messaging;
 using Aitr.SharedKernel.Security;
@@ -27,8 +29,25 @@ internal static class SecuritySetup
         services.AddSingleton(TimeProvider.System);
         services.AddIdentityTenantModule();
         services.AddAuditModule();
+        services.AddCandidatesModule();
 
         services.AddAuthentication(IdentityConstants.ApplicationScheme).AddIdentityCookies();
+        // Candidate sessions (D07): own cookie, bound to one invitation. Never the default scheme, so staff endpoints ignore it;
+        // candidate endpoints accept only it (CandidateAuth.Policy), so a staff cookie cannot open them either.
+        services.AddAuthentication().AddCookie(CandidateAuth.Scheme, o =>
+        {
+            o.Cookie.Name = CandidateAuth.CookieName;
+            o.Cookie.HttpOnly = true;
+            o.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+            o.Cookie.SameSite = SameSiteMode.Strict;
+            o.Cookie.Path = "/";
+            o.SlidingExpiration = false;
+            o.Events = new CookieAuthenticationEvents
+            {
+                OnRedirectToLogin = ctx => { ctx.Response.StatusCode = StatusCodes.Status401Unauthorized; return Task.CompletedTask; },
+                OnRedirectToAccessDenied = ctx => { ctx.Response.StatusCode = StatusCodes.Status403Forbidden; return Task.CompletedTask; },
+            };
+        });
         services.ConfigureApplicationCookie(o =>
         {
             o.Cookie.Name = CookieName;
@@ -60,7 +79,8 @@ internal static class SecuritySetup
         services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = TimeSpan.Zero);
 
         services.AddAuthorizationBuilder()
-            .SetFallbackPolicy(new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+            .SetFallbackPolicy(new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
+            .AddPolicy(CandidateAuth.Policy, p => p.AddAuthenticationSchemes(CandidateAuth.Scheme).RequireAuthenticatedUser());
 
         var origins = configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
         services.AddCors(o => o.AddPolicy(CorsPolicy, p => p
@@ -69,15 +89,23 @@ internal static class SecuritySetup
             .WithHeaders("Content-Type", CsrfHeader)
             .WithMethods("GET", "POST", "PATCH", "DELETE")));
 
+        // Per-IP limit for anonymous code and invitation-link calls (ADR-0012). Configurable only so tests can run long flows.
+        var authPerMinute = configuration.GetValue("RateLimits:AuthPerMinute", 10);
         services.AddRateLimiter(o =>
         {
             o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             o.AddPolicy(IdentityTenantModule.AuthRateLimitPolicy, http => RateLimitPartition.GetFixedWindowLimiter(
                 http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-                _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = authPerMinute, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
         });
 
-        if (environment.IsDevelopment())
+        // Real SMTP when Email:Smtp:Host is set (any environment); otherwise the local pickup folder in Development.
+        services.AddOptions<SmtpOptions>().BindConfiguration(SmtpOptions.Section);
+        if (configuration.GetSection(SmtpOptions.Section).Get<SmtpOptions>() is { IsConfigured: true })
+        {
+            services.AddSingleton<IEmailSender, SmtpEmailSender>();
+        }
+        else if (environment.IsDevelopment())
         {
             services.AddSingleton<IEmailSender, PickupFolderEmailSender>();
         }

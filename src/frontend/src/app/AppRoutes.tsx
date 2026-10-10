@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes, useParams } from 'react-router';
+import { CandidateGate } from '../auth/candidateSession';
 import { RequirePortal } from '../auth/session';
 import { CandidateLayout } from '../components/layout/CandidateLayout';
 import { PublicLayout } from '../components/layout/PublicLayout';
@@ -6,7 +7,10 @@ import { StaffLayout } from '../components/layout/StaffLayout';
 import { Team } from '../pages/admin/Team';
 import { EmailCodeAuth } from '../pages/auth/EmailCodeAuth';
 import { CreateWorkspace, Welcome } from '../pages/auth/Onboarding';
+import { CandidateInvitations, CandidateOnboarding, CandidatePrivacy } from '../pages/candidate/CandidatePages';
+import { OpenInvitation } from '../pages/candidate/OpenInvitation';
 import { Landing } from '../pages/Landing';
+import { Candidates } from '../pages/recruiter/Candidates';
 import { ComingSoon, Denied, NotFound, PortalPlaceholder } from '../pages/Simple';
 import { staffNav, type PortalId } from './portals';
 
@@ -62,8 +66,14 @@ export function AppRoutes() {
       <Route path="welcome" element={<Welcome />} />
       <Route path="workspace/new" element={<CreateWorkspace />} />
 
-      <Route path="candidate" element={<RequirePortal portal="candidate"><CandidateLayout /></RequirePortal>}>
+      <Route path="invite" element={<OpenInvitation />} />
+
+      {/* Candidates have their own session (invitation link + email code), never a staff sign-in. */}
+      <Route path="candidate" element={<CandidateGate><CandidateLayout /></CandidateGate>}>
         <Route index element={<Navigate to="invitations" replace />} />
+        <Route path="invitations" element={<CandidateInvitations />} />
+        <Route path="onboarding" element={<CandidateOnboarding />} />
+        <Route path="privacy" element={<CandidatePrivacy />} />
         <Route path=":page" element={<PageFromParam portal="candidate" />} />
       </Route>
 
@@ -71,6 +81,7 @@ export function AppRoutes() {
         <Route key={portal} path={`org/:tenantId/${portal}`} element={<TenantPortal portal={portal} />}>
           <Route index element={<Navigate to={staffNav[portal][0]!.items[0]!.path} replace />} />
           {portal === 'admin' && <Route path="team" element={<Team />} />}
+          {portal === 'recruiter' && <Route path="candidates" element={<Candidates />} />}
           <Route path=":page" element={<PageFromParam portal={portal} />} />
         </Route>
       ))}

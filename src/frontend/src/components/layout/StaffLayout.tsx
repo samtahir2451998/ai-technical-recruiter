@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useNavigate } from 'react-router';
+import { NavLink, Outlet, useNavigate, useParams } from 'react-router';
 import { LogOut, Search } from 'lucide-react';
 import { useSessionState } from '../../auth/session';
 import { cn } from '../../lib/cn';
@@ -10,6 +10,25 @@ export interface StaffLayoutProps {
   base: string;
   groups: NavGroup[];
   roleLabel: string;
+}
+
+/** Current workspace and your role in it (replaces the plain "Role Owner" box). */
+function WorkspaceBadge({ roleLabel }: { roleLabel: string }) {
+  const { tenantId } = useParams();
+  const { session } = useSessionState();
+  const ws = session?.workspaces.find((w) => w.tenantId === tenantId);
+  const name = ws?.tenantName ?? (tenantId ? 'Workspace' : 'Platform console');
+  return (
+    <div className="flex items-center gap-3">
+      <span className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-sidebar to-primary font-display text-sm font-bold text-white" aria-hidden>
+        {name.slice(0, 2).toUpperCase()}
+      </span>
+      <span className="leading-tight">
+        <span className="block font-display text-[15px] font-semibold">{name}</span>
+        <span className="block text-xs text-ink-muted">You are {ws?.role ?? roleLabel}</span>
+      </span>
+    </div>
+  );
 }
 
 function UserMenu() {
@@ -36,11 +55,12 @@ function UserMenu() {
 export function StaffLayout({ base, groups, roleLabel }: StaffLayoutProps) {
   return (
     <div className="flex min-h-screen">
-      <aside className="flex w-64 shrink-0 flex-col bg-sidebar px-4 py-5 text-indigo-100">
-        <div className="px-2 text-white">
+      <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col bg-sidebar px-4 pb-6 text-indigo-100">
+        {/* Same height as the top bar (h-20) so both share one divider line. */}
+        <div className="-mx-4 flex h-20 shrink-0 items-center border-b border-white/10 px-6 text-white">
           <Logo tagline="Agents act. People decide." to={base} />
         </div>
-        <nav aria-label="Main" className="mt-6 flex-1">
+        <nav aria-label="Main" className="mt-6 flex-1 overflow-y-auto">
           {groups.map((group, i) => (
             <div key={group.heading} className={cn(i > 0 && 'mt-6 border-t border-white/10 pt-6')}>
               <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-indigo-200/75">
@@ -72,11 +92,9 @@ export function StaffLayout({ base, groups, roleLabel }: StaffLayoutProps) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-10 flex h-16 items-center gap-3 border-b border-line bg-surface/80 px-8 backdrop-blur">
-          <span className="rounded-lg border border-line px-3 py-1.5 text-sm">
-            Role <strong className="font-semibold">{roleLabel}</strong>
-          </span>
-          <label className="ml-auto flex h-9 w-80 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm text-ink-muted">
+        <header className="sticky top-0 z-10 flex h-20 shrink-0 items-center gap-4 border-b border-line bg-surface/80 px-8 backdrop-blur">
+          <WorkspaceBadge roleLabel={roleLabel} />
+          <label className="ml-auto flex h-10 w-80 items-center gap-2 rounded-xl border border-line bg-page px-3 text-sm text-ink-muted transition focus-within:border-primary focus-within:bg-surface">
             <Search size={16} aria-hidden />
             <input className="w-full bg-transparent outline-none" placeholder="Search candidates, jobs" aria-label="Search" />
           </label>

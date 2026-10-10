@@ -30,9 +30,28 @@ public sealed class RequestContext : ITenantContext, IUserContext
         TenantId = access.TenantId;
     }
 
+    /// <summary>Candidate session for candidate endpoints; null otherwise.</summary>
+    public CandidateSessionAccess? Candidate { get; private set; }
+
+    /// <summary>
+    /// A candidate acts only inside the workspace that invited them. Any staff identity in the same browser is dropped
+    /// for this request, so audit never credits a candidate's action to a staff user.
+    /// </summary>
+    public void SetCandidate(CandidateSessionAccess candidate)
+    {
+        ArgumentNullException.ThrowIfNull(candidate);
+        Candidate = candidate;
+        UserId = null;
+        Access = null;
+        TenantId = candidate.TenantId;
+    }
+
     /// <summary>Narrow, explicit tenant switch for system flows (sign-up creates a workspace, a user answers their own invitation).</summary>
     public void UseTenant(Guid? tenantId) => TenantId = tenantId;
 }
+
+/// <summary>A verified candidate session: bound to one invitation in one workspace (D07).</summary>
+public sealed record CandidateSessionAccess(Guid TenantId, Guid CandidateId, Guid InvitationId);
 
 /// <summary>What the signed-in user may do inside one tenant.</summary>
 public sealed record TenantAccess(Guid TenantId, Guid UserId, Guid MembershipId, string Role, IReadOnlySet<string> Permissions)
@@ -48,6 +67,7 @@ public static class Permissions
     public const string ViewAudit = "audit.view";
     public const string ManageJobs = "jobs.manage";
     public const string ReviewScores = "scores.review";
+    public const string InviteCandidates = "candidates.invite";
 }
 
 /// <summary>Endpoint metadata: the permission a tenant-scoped endpoint requires.</summary>

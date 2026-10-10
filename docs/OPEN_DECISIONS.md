@@ -30,6 +30,11 @@
 | D26 | Hiring Assistant agent | **Approved by owner 2026-10-09**: drafts evidence-cited Decision Brief with a **suggested verdict** (per D17), feedback and next-step emails; human confirms or overrides with a reason | Before P07/P08 |
 | D27 | Design direction | Owner 2026-10-09: blueprint must be more competitive (UI_BLUEPRINT §15) and fully original (§14); Claude Design approval is the first step before frontend | Before UI approval |
 | D28 | Integrity Agent | **Integrity Agent (owner approved 2026-10-09):** acts in real time instead of leaving manual notes — auto-pauses when the candidate leaves the camera frame and auto-resumes on return; on repeated absence, large paste or tab switching it asks targeted own-code follow-ups (e.g. 'walk me through lines 20-35'); if camera is declined (consent record = No) it strengthens Stage 3 own-code questioning; at the end it writes an Integrity Summary with a confidence level (High/Medium/Low), every point cited to evidence (timestamps, events, answers). It can never fail or reject a candidate; the human sees the summary inside the Decision Brief at the final verdict. No face recognition, storage or emotion analysis | Before P04 |
+| D29 | Payment gateway | **Decided by owner 2026-10-10: Paddle** (merchant of record: global customers, handles sales tax per country, no monthly fee, no US company needed). Pilot stays invoice + bank transfer (free, D16). Billing code stays provider-neutral. Stripe rejected: no Pakistani entities (Atlas US company = yearly costs). Owner to confirm seller acceptance/payout method with Paddle when applying | Before first card payment |
+| D30 | Email provider | **Decided by owner 2026-10-10: SMTP2GO free plan** (1,000/month, 200/day) via MailKit SMTP (MIT); warning logged at 90% of the daily cap; upgrade or switch (Brevo/SES) by settings only when volume grows (~200+ candidates/month) | Before pilot |
+| D31 | Platform break-glass (one platform person) | **Decided by owner 2026-10-10:** solo access allowed with written reason, 2-hour auto-expiry, alert email, full audit; candidate identifiers hidden by default; add a second approver when a second platform person exists | Before Phase 10 |
+| D32 | Basic super admin timing | **Decided by owner 2026-10-10:** stays in Phase 10 (not pulled forward) | — |
+| D33 | Pilot legal scope | **Owner 2026-10-10:** Pakistan first; other countries added when selling there. Lawyer review (Pakistani tech/data-protection lawyer; incubator or fixed-fee review of Claude's drafts) **before the first paying customer**, not before building. Not legal advice | Before first paying customer |
 
 ## Decision owners and status (P00-02, 2026-10-09)
 Owner = project owner (samtahir2451998). "Owner + counsel" = needs qualified legal/expert review before real candidate data. ADRs in `docs/adr/`.
@@ -64,6 +69,11 @@ Owner = project owner (samtahir2451998). "Owner + counsel" = needs qualified leg
 | D26 Hiring Assistant agent | Decided | Owner + counsel | ADR-0006 |
 | D27 Design direction | Decided | Owner | ADR-0010 |
 | D28 Integrity Agent | Decided | Owner + counsel | ADR-0007 |
+| D29 Payment gateway | Decided (Paddle; invoices during pilot) | Owner | ADR-0008 |
+| D30 Email provider | Decided (SMTP2GO free) | Owner | ADR-0012 |
+| D31 Break-glass | Decided (solo + reason + 2 h + alert) | Owner + security reviewer | — |
+| D32 Super admin timing | Decided (Phase 10) | Owner | — |
+| D33 Pilot legal scope | Decided (Pakistan first; lawyer before first paying customer) | Owner + counsel | — |
 
 ## UI research gate status (2026-10-09)
 Competitor research done (`docs/COMPETITOR_UI_RESEARCH.md`, owner delegated competitor selection). `COMPETITOR_REVIEW_APPROVED` is **not** set: blueprint v0.2 + Claude Design v2 screens await owner approval.

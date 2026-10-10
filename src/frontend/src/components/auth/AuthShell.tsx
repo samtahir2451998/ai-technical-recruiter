@@ -1,22 +1,31 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router';
+import { ArrowLeft } from 'lucide-react';
 import { Logo } from '../layout/Logo';
 
-/** Approved A1/A2 layout: form on the left, full-height indigo panel with gently moving light on the right. */
-export function AuthShell({ step, title, intro, aside, children }: { step: string; title: string; intro?: ReactNode; aside: ReactNode; children: ReactNode }) {
+/**
+ * Approved A1/A2 layout: form on the left, full-height indigo panel with gently moving light on the right.
+ * Real screens never show design-review labels ("Step A2 – …"); the header is just the brand and a way back.
+ */
+export function AuthShell({ eyebrow, title, intro, aside, children }: { eyebrow?: string; title: string; intro?: ReactNode; aside: ReactNode; children: ReactNode }) {
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
-      <div className="flex flex-col px-8 py-10 sm:px-16">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-col px-8 py-8 sm:px-16">
+        <header className="flex items-center justify-between">
           <Logo />
-          <span className="rounded-md bg-sidebar px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wide text-white">{step}</span>
-        </div>
-        <div className="stagger mt-16 w-full max-w-md">
-          <h1 className="text-4xl font-bold">{title}</h1>
+          <Link to="/" className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-ink-muted transition hover:bg-surface hover:text-ink">
+            <ArrowLeft size={16} aria-hidden /> Back to website
+          </Link>
+        </header>
+        <div className="stagger my-auto w-full max-w-md py-12">
+          {eyebrow && <p className="text-xs font-semibold uppercase tracking-[0.08em] text-primary">{eyebrow}</p>}
+          <h1 className="mt-2 text-4xl font-bold">{title}</h1>
           {intro && <div className="mt-3 text-ink-muted">{intro}</div>}
           <div className="mt-8">{children}</div>
         </div>
+        <p className="text-xs text-ink-muted">Protected by one-time codes · Only essential cookies</p>
       </div>
-      <aside className="relative hidden overflow-hidden bg-gradient-to-br from-sidebar via-sidebar-2 to-primary px-16 py-24 text-indigo-50 lg:block">
+      <aside className="relative hidden overflow-hidden bg-gradient-to-br from-sidebar via-sidebar-2 to-primary px-16 py-24 text-indigo-50 lg:flex lg:items-center">
         <div className="blob right-[-60px] top-[10%] size-80 bg-aqua/35" aria-hidden />
         <div className="blob bottom-[-80px] left-[10%] size-96 bg-violet/40 [animation-delay:-6s]" aria-hidden />
         <div className="stagger relative max-w-md">{aside}</div>

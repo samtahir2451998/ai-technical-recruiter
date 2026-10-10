@@ -214,3 +214,13 @@ All accessed 2026-10-09: https://help.testlify.com/article/420-getting-started-w
 1. Confirm or replace the competitor set; supply authorized screenshots/demos if available (logged-in UI not reviewed).
 2. Allow codility.com, testgorilla.com, hirevue.com, devskiller.com in Claude in Chrome if those should be covered; retry glider.ai.
 3. Approve the deliberate non-adoptions (auto-ranking, biometric proctoring, persona avatars) — this is a product/legal decision.
+
+
+## Candidate invitation links (checked 2026-10-10, public help pages; gap analysis only)
+| Competitor | Link expiry | Extend / reopen | Identity check on opening |
+|---|---|---|---|
+| HackerRank | Off by default; recruiter sets days or a date (help centre "Configure Test Invites Settings") | Yes | Plain email link (no code described) |
+| CodeSignal | **14 days default**, 1 day – 6 months; "2 weeks recommended" (support article 4534944275863) | Extend + reactivate expired | Plain email link |
+| Codility | Off by default; 1–90 days; recommends 3–14; auto reminder after 7 days (support 1500008658641, 4415859889175) | Extend per candidate | Plain email link |
+| Testlify | Recruiter sets per assessment (help 385) | Recruiter re-sends | Optional email OTP on "private invite" |
+**Our choice (ADR-0013):** default 14 days, recruiter picks 1–60; resend = new link + new date, old link dies; **always** an email code (not optional); opening the link does nothing until the candidate asks for a code (safe from email scanners); cancelling ends open sessions at once. Expiry reminders go to the Reminder Agent later. Sources were read only; nothing copied.

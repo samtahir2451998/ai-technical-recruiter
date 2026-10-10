@@ -1,5 +1,6 @@
 using Aitr.Api.Security;
 using Aitr.Modules.Audit;
+using Aitr.Modules.Candidates;
 using Aitr.Modules.IdentityTenant;
 using Aitr.SharedKernel.Tenancy;
 using Microsoft.AspNetCore.Diagnostics;
@@ -27,6 +28,7 @@ internal static class ApiContracts
         var tenant = v1.MapGroup("/tenants/{tenantId:guid}").AddEndpointFilter<TenantAccessFilter>();
         IdentityTenantModule.MapIdentityTenantEndpoints(v1, tenant);
         AuditModule.MapAuditEndpoints(tenant);
+        CandidatesModule.MapCandidatesEndpoints(v1, tenant, IdentityTenantModule.AuthRateLimitPolicy);
         return v1;
     }
 }
