@@ -14,6 +14,8 @@ erDiagram
  JOB ||--o{ INVITATION : issues
  CANDIDATE ||--o{ INVITATION : receives
  INVITATION ||--o| ASSESSMENT_SESSION : starts
+ INVITATION ||--o{ CANDIDATE_ACCESS_CODE : sends
+ CANDIDATE ||--o{ CONSENT_RECORD : gives
  ROLE_TEMPLATE ||--o{ JOB : configures
  ROLE_TEMPLATE ||--o{ ROLE_COMPETENCY : defines
  COMPETENCY ||--o{ ROLE_COMPETENCY : referenced
@@ -40,7 +42,8 @@ erDiagram
  USER_MEMBERSHIP { uuid MembershipId PK uuid TenantId FK uuid UserId FK string Role }
  JOB { uuid JobId PK uuid TenantId FK uuid RoleTemplateId FK string Title }
  CANDIDATE { uuid CandidateId PK uuid TenantId FK string Email }
- INVITATION { uuid InvitationId PK uuid TenantId FK uuid JobId FK uuid CandidateId FK bytes TokenHash }
+ INVITATION { uuid InvitationId PK uuid TenantId FK uuid CandidateId FK bytes TokenHash string RoleTitle string Status string SessionStamp }
+ CANDIDATE_ACCESS_CODE { uuid CodeId PK uuid TenantId FK uuid InvitationId FK bytes CodeHash }
  ASSESSMENT_SESSION { uuid SessionId PK uuid TenantId FK uuid InvitationId FK string State int Stage }
  SCENARIO { uuid ScenarioId PK string Slug }
  SCENARIO_VERSION { uuid ScenarioVersionId PK uuid ScenarioId FK string ManifestHash }
@@ -56,7 +59,7 @@ erDiagram
  RUBRIC_VERSION { uuid RubricVersionId PK int Version }
  COMPETENCY_SCORE { uuid ScoreId PK uuid SessionId FK uuid RubricVersionId FK }
  REVIEW_DECISION { uuid ReviewDecisionId PK uuid SessionId FK string Decision }
- CONSENT_RECORD { uuid ConsentId PK uuid TenantId FK string NoticeVersion }
+ CONSENT_RECORD { uuid ConsentId PK uuid TenantId FK uuid CandidateId FK uuid InvitationId FK string NoticeKey string NoticeVersion string NoticeHash string Choice }
  AUDIT_EVENT { uuid AuditEventId PK uuid TenantId FK string EventType }
  OUTBOX_EVENT { uuid OutboxId PK uuid TenantId FK string EventType }
  MODEL_INVOCATION { uuid InvocationId PK uuid SessionId FK string ModelDigest }

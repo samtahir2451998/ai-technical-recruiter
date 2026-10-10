@@ -14,11 +14,11 @@ public static class RolePermissions
     {
         Roles.Owner => new HashSet<string>
         {
-            Permissions.ViewWorkspace, Permissions.ManageTeam, Permissions.ViewAudit, Permissions.ManageJobs, Permissions.ReviewScores,
+            Permissions.ViewWorkspace, Permissions.ManageTeam, Permissions.ViewAudit, Permissions.ManageJobs, Permissions.InviteCandidates, Permissions.ReviewScores,
         },
         Roles.Member => canReviewScores
-            ? new HashSet<string> { Permissions.ViewWorkspace, Permissions.ManageJobs, Permissions.ReviewScores }
-            : new HashSet<string> { Permissions.ViewWorkspace, Permissions.ManageJobs },
+            ? new HashSet<string> { Permissions.ViewWorkspace, Permissions.ManageJobs, Permissions.InviteCandidates, Permissions.ReviewScores }
+            : new HashSet<string> { Permissions.ViewWorkspace, Permissions.ManageJobs, Permissions.InviteCandidates },
         Roles.Evaluator => new HashSet<string> { Permissions.ViewWorkspace, Permissions.ReviewScores },
         _ => new HashSet<string>(),
     };

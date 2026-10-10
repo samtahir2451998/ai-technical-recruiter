@@ -10,6 +10,8 @@ export class ApiError extends Error {
     public readonly status: number,
     message: string,
     public readonly fieldErrors: Record<string, string[]> = {},
+    /** Machine-readable reason some problems carry, e.g. 'expired' for an invitation link. */
+    public readonly reason?: string,
   ) {
     super(message);
   }
@@ -31,7 +33,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   if (!res.ok) {
     const fields = (data?.errors ?? {}) as Record<string, string[]>;
     const first = Object.values(fields)[0]?.[0];
-    throw new ApiError(res.status, first ?? data?.detail ?? data?.title ?? 'Something went wrong. Please try again.', fields);
+    throw new ApiError(res.status, first ?? data?.detail ?? data?.title ?? 'Something went wrong. Please try again.', fields, data?.reason);
   }
   return data as T;
 }
@@ -59,4 +61,33 @@ export interface Me {
   memberships: MyMembership[];
   joinRequests: { joinRequestId: string; tenantId: string; tenantName: string; status: string; createdAt: string }[];
   domainWorkspace: { tenantId: string; name: string } | null;
+}
+
+/** Candidate session (separate cookie, bound to one invitation). */
+export interface CandidateNotice {
+  key: string;
+  version: string;
+  title: string;
+  text: string;
+  kind: 'Required' | 'Choice';
+  currentChoice: 'Accepted' | 'Declined' | null;
+  answeredOlderVersion: boolean;
+}
+
+export interface CandidateMe {
+  companyName: string;
+  roleTitle: string;
+  displayName: string | null;
+  email: string;
+  invitationStatus: string;
+  expiresAt: string;
+  onboardingComplete: boolean;
+  notices: CandidateNotice[];
+}
+
+export interface InvitationPreview {
+  companyName: string;
+  roleTitle: string;
+  expiresAt: string;
+  maskedEmail: string;
 }

@@ -9,7 +9,8 @@ Retention values are **proposals** pending D03 per-market legal review. No candi
 | app_users | global identity | Restricted-PII | email | until account deletion | access to tenants only via memberships |
 | user_memberships | ✔ | Confidential | links user to tenant | life of membership | |
 | candidates | ✔ (**fixed in P00-05**) | Restricted-PII | email, name | tenant policy; default 12 months after decision | same person in 2 tenants = 2 records; erasure on request |
-| invitations | ✔ | Secret (token hash) | — | 30 d after expiry | token stored as hash only |
+| invitations (`candidate_invitations`) | ✔ | Secret (token hash) | — | 30 d after expiry | token stored as HMAC only; token travels only in the email (URL fragment) |
+| candidate_access_codes | ✔ | Secret (code hash) | — | delete 30 d after expiry (job TBD) | 6-digit code, HMAC only, single use |
 | assessment_sessions, stage_attempts | ✔ | Restricted-Assessment | via candidate | with candidate | |
 | executions, execution_tests | ✔ (**tenant_id added**) | Restricted-Assessment | code output may contain PII | with candidate | stdout/stderr stored as redacted refs only |
 | interview_turns | ✔ | Restricted-Assessment | transcript text | with candidate | raw audio not retained by default |
