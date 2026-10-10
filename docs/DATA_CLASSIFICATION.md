@@ -17,6 +17,7 @@ Retention values are **proposals** pending D03 per-market legal review. No candi
 | session_events | ✔ | Restricted-Assessment | none (event kind + paste size only, never content) | with candidate | append-only; integrity hooks (#138); never used to fail anyone |
 | executions, execution_tests | ✔ (**tenant_id added**) | Restricted-Assessment | code output may contain PII | with candidate | stdout/stderr stored as redacted refs only |
 | interview_turns | ✔ | Restricted-Assessment | transcript text | with candidate | raw audio not retained by default |
+| (voice answers, ADR-0015) | — | Restricted-Assessment | spoken audio | **not stored**: transcribed in memory, discarded | only the text the candidate submits is kept (interview_items.answer) |
 | evidence | ✔ | Restricted-Assessment | artifacts | with candidate | encrypted object store, sha256 |
 | competency_scores, evidence_links | ✔ (**tenant_id added to links**) | Restricted-Assessment | scores | with candidate | |
 | review_decisions | ✔ | Restricted-Assessment | reviewer and verdict | legal hold possible | human decision audit |

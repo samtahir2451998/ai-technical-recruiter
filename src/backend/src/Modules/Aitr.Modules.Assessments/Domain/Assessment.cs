@@ -19,6 +19,11 @@ public sealed class AssessmentSession : TenantOwnedEntity
 
     public required string ContentVersion { get; init; }
 
+    /// <summary>For the Interview Agent's greeting ("Hi Bilal…"); copied at start.</summary>
+    public string? CandidateName { get; init; }
+
+    public string? CompanyName { get; init; }
+
     public DateTimeOffset StartedAt { get; init; }
 
     public DateTimeOffset? Stage2StartedAt { get; set; }
@@ -94,7 +99,8 @@ public sealed class InterviewItem : TenantOwnedEntity
 public static class ItemKind
 {
     public const string Fixed = "Fixed";
-    public const string ClaimFollowUp = "ClaimFollowUp";
+    /// <summary>Stage 1 conversation: the Interview Agent's next question, reacting to the latest answer.</summary>
+    public const string Conversation = "Conversation";
     public const string CodeFollowUp = "CodeFollowUp";
 }
 

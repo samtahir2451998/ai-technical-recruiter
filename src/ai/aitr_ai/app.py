@@ -22,6 +22,7 @@ from .config import Settings
 from .contracts import GenerateStructuredRequest, GenerateStructuredResponse, HealthResponse, ModelInfo
 from .prompts import PromptRegistry, guard_hooks
 from .runner import InvocationFailed, InvocationSink, JsonLinesSink, run_structured
+from .speech import MAX_AUDIO_BYTES, Transcriber, TranscriptionError, TranscriptResult, WhisperTranscriber
 
 log = logging.getLogger("aitr_ai")
 
@@ -53,8 +54,11 @@ def build_adapter(settings: Settings) -> InferenceAdapter:
 
 
 def create_app(settings: Settings | None = None, adapter: InferenceAdapter | None = None,
-               registry: PromptRegistry | None = None, sink: InvocationSink | None = None) -> FastAPI:
+               registry: PromptRegistry | None = None, sink: InvocationSink | None = None,
+               transcriber: Transcriber | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
+    if transcriber is None and settings.stt_model_dir:
+        transcriber = WhisperTranscriber(settings.stt_model_dir, settings.stt_device)
     registry = registry or PromptRegistry()  # refuses to start if a locked prompt version was edited
     sink = sink or JsonLinesSink(settings.invocation_log)
 
@@ -75,6 +79,31 @@ def create_app(settings: Settings | None = None, adapter: InferenceAdapter | Non
     @app.get("/health", response_model=HealthResponse, dependencies=[Depends(require_key)])
     async def health(a: Adapter) -> HealthResponse:
         return await a.health()
+
+    @app.post("/v1/transcribe", response_model=TranscriptResult, dependencies=[Depends(require_key)])
+    async def transcribe(request: Request, language: str | None = None) -> TranscriptResult:
+        """P04-06: raw audio body (e.g. audio/webm) -> text with confidence. Audio stays in memory and is never stored or logged."""
+        if transcriber is None:
+            raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Speech-to-text is not configured.")
+        if language is not None and not (2 <= len(language) <= 5 and language.replace("-", "").isalpha()):
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "language must be a code such as 'en' or 'ur'")
+        declared = int(request.headers.get("content-length") or 0)
+        if declared > MAX_AUDIO_BYTES:
+            raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "Recording is too long.")
+        audio = bytearray()
+        async for chunk in request.stream():
+            audio.extend(chunk)
+            if len(audio) > MAX_AUDIO_BYTES:
+                raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "Recording is too long.")
+        try:
+            result = await transcriber.transcribe(bytes(audio), language)
+        except TranscriptionError as exc:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
+        except RuntimeError as exc:
+            log.warning("transcribe outcome=unavailable reason=%s", exc)
+            raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Speech-to-text is unavailable.") from exc
+        log.info("transcribe outcome=ok seconds=%s low_confidence=%s", result.duration_s, result.low_confidence)
+        return result
 
     @app.post("/v1/warmup", dependencies=[Depends(require_key)])
     async def warmup(a: Adapter) -> dict:

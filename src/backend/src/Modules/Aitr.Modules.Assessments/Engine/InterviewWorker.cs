@@ -14,7 +14,13 @@ using Microsoft.Extensions.Logging;
 
 namespace Aitr.Modules.Assessments.Engine;
 
-internal sealed record GenerationJob(Guid TenantId, Guid SessionId, Guid ItemId);
+internal sealed record GenerationJob(Guid TenantId, Guid SessionId, Guid ItemId, bool ExtractClaims = false)
+{
+    /// <summary>In-flight key: the question being written, or the session for the one-off claims job.</summary>
+    public Guid Key => ExtractClaims ? SessionId : ItemId;
+
+    public static GenerationJob Claims(Guid tenantId, Guid sessionId) => new(tenantId, sessionId, Guid.Empty, true);
+}
 
 /// <summary>One lock per session so candidate actions and the Interview Agent never change the same assessment at once.</summary>
 internal sealed class SessionLocks
@@ -45,7 +51,7 @@ internal sealed class GenerationQueue
     /// <summary>Queues the item unless it is already being written (safe to call repeatedly — used for crash recovery).</summary>
     public void Enqueue(GenerationJob job)
     {
-        if (_inFlight.TryAdd(job.ItemId, new CancellationTokenSource()))
+        if (_inFlight.TryAdd(job.Key, new CancellationTokenSource()))
         {
             _channel.Writer.TryWrite(job);
         }
@@ -106,8 +112,15 @@ internal sealed partial class InterviewWorker(GenerationQueue queue, IServiceSco
     {
         try
         {
-            using var linked = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken, queue.TokenFor(job.ItemId));
-            await GenerateAsync(job, linked.Token);
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken, queue.TokenFor(job.Key));
+            if (job.ExtractClaims)
+            {
+                await ExtractClaimsAsync(job, linked.Token);
+            }
+            else
+            {
+                await GenerateAsync(job, linked.Token);
+            }
         }
         catch (OperationCanceledException)
         {
@@ -119,7 +132,7 @@ internal sealed partial class InterviewWorker(GenerationQueue queue, IServiceSco
         }
         finally
         {
-            queue.Done(job.ItemId);
+            queue.Done(job.Key);
         }
     }
 
@@ -139,9 +152,9 @@ internal sealed partial class InterviewWorker(GenerationQueue queue, IServiceSco
         }
 
         var invocations = new List<AiInvocation>();
-        var outcome = item.Kind == ItemKind.ClaimFollowUp
-            ? await ClaimFollowUpAsync(db, gateway, session, item, invocations, cancellationToken)
-            : await CodeFollowUpAsync(db, gateway, session, item, invocations, cancellationToken);
+        var outcome = item.Kind == ItemKind.CodeFollowUp
+            ? await CodeFollowUpAsync(db, gateway, session, item, invocations, cancellationToken)
+            : await ConversationAsync(db, gateway, session, item, invocations, cancellationToken);
 
         using (await locks.AcquireAsync(session.Id, cancellationToken))
         {
@@ -196,6 +209,10 @@ internal sealed partial class InterviewWorker(GenerationQueue queue, IServiceSco
             {
                 queue.Enqueue(new GenerationJob(job.TenantId, session.Id, id));
             }
+            if (advance.ExtractClaims)
+            {
+                queue.Enqueue(GenerationJob.Claims(job.TenantId, session.Id));
+            }
         }
         await services.GetRequiredService<AssessmentNotifier>().ChangedAsync(session.InvitationId);
     }
@@ -226,52 +243,75 @@ internal sealed partial class InterviewWorker(GenerationQueue queue, IServiceSco
         return result;
     }
 
-    private async Task<Outcome> ClaimFollowUpAsync(DbContext db, IAiGateway gateway, AssessmentSession session, InterviewItem item,
+    /// <summary>Stage 1: the next conversational question, reacting to the candidate's latest answer.</summary>
+    private async Task<Outcome> ConversationAsync(DbContext db, IAiGateway gateway, AssessmentSession session, InterviewItem item,
         List<AiInvocation> invocations, CancellationToken cancellationToken)
     {
-        var claims = await db.Set<CandidateClaim>().AsNoTracking().Where(c => c.SessionId == session.Id).ToListAsync(cancellationToken);
-        if (claims.Count == 0)
+        var earlier = await db.Set<InterviewItem>().AsNoTracking()
+            .Where(i => i.SessionId == session.Id && i.Stage == 1 && i.Ordinal < item.Ordinal && (i.Status == ItemStatus.Answered || i.Status == ItemStatus.Skipped))
+            .OrderBy(i => i.Ordinal).ToListAsync(cancellationToken);
+        var answers = earlier.Where(i => i.Status == ItemStatus.Answered).Select(i => i.Answer!).ToList();
+        if (answers.Count == 0)
         {
-            var answers = await db.Set<InterviewItem>().AsNoTracking()
-                .Where(i => i.SessionId == session.Id && i.Stage == 1 && i.Kind == ItemKind.Fixed && i.Status == ItemStatus.Answered)
-                .OrderBy(i => i.Ordinal).Select(i => i.Answer!).ToListAsync(cancellationToken);
-            var extracted = await CallAsync(gateway, "interview.claims",
-                new() { ["role"] = session.RoleTitle, ["answers"] = string.Join("\n\n", answers) }, invocations, cancellationToken);
-            if (extracted.Outcome == AiOutcome.Unavailable)
+            return new NothingToAsk("Nothing to follow up on yet.");
+        }
+        var conversation = string.Join("\n", earlier.Select(i => "Interviewer: " + i.Question + "\nCandidate: " + (i.Status == ItemStatus.Answered ? i.Answer : "(skipped this question)")));
+        var turn = await db.Set<InterviewItem>().CountAsync(i => i.SessionId == session.Id && i.Kind == ItemKind.Conversation && i.Ordinal <= item.Ordinal, cancellationToken);
+        var result = await CallAsync(gateway, "interview.conversation", new()
+        {
+            ["role"] = session.RoleTitle,
+            ["turn"] = turn.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["turns"] = InterviewContent.ConversationTurns.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["conversation"] = conversation,
+            ["candidate_answers"] = string.Join("\n", answers),
+        }, invocations, cancellationToken);
+        return result.Outcome switch
+        {
+            AiOutcome.Ok => new Generated(result.Output!.Value.GetProperty("question").GetString()!,
+                "You said: \u201c" + result.Output.Value.GetProperty("about").GetString() + "\u201d", Ref(result)),
+            AiOutcome.Unavailable => new Unavailable(),
+            _ => new NotAssessed("The Interview Agent could not write an acceptable question, so this part was left out."),
+        };
+    }
+
+    /// <summary>
+    /// Once Stage 1 ends: lists the candidate's claims with exact quotes (stored as Unverified, evidence for Phase 7).
+    /// Supplementary only — if the AI is down or refused, the interview is not affected.
+    /// </summary>
+    private async Task ExtractClaimsAsync(GenerationJob job, CancellationToken cancellationToken)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        services.GetRequiredService<RequestContext>().UseTenant(job.TenantId);
+        var db = services.GetRequiredService<DbContext>();
+        var session = await db.Set<AssessmentSession>().AsNoTracking().SingleOrDefaultAsync(s => s.Id == job.SessionId, cancellationToken);
+        if (session is null || await db.Set<CandidateClaim>().AnyAsync(c => c.SessionId == session.Id, cancellationToken))
+        {
+            return;
+        }
+        var answers = await db.Set<InterviewItem>().AsNoTracking()
+            .Where(i => i.SessionId == session.Id && i.Stage == 1 && i.Status == ItemStatus.Answered)
+            .OrderBy(i => i.Ordinal).Select(i => i.Answer!).ToListAsync(cancellationToken);
+        var invocations = new List<AiInvocation>();
+        var result = await CallAsync(services.GetRequiredService<IAiGateway>(), "interview.claims",
+            new() { ["role"] = session.RoleTitle, ["answers"] = string.Join("\n\n", answers) }, invocations, cancellationToken);
+        var now = clock.GetUtcNow();
+        foreach (var inv in invocations)
+        {
+            db.Add(ToRecord(inv, session.Id, null, now));
+        }
+        if (result.Outcome == AiOutcome.Ok)
+        {
+            foreach (var c in result.Output!.Value.GetProperty("claims").EnumerateArray())
             {
-                return new Unavailable();
-            }
-            if (extracted.Outcome == AiOutcome.InvalidOutput)
-            {
-                return new NotAssessed("The Interview Agent could not list your claims reliably, so this question was left out.");
-            }
-            foreach (var c in extracted.Output!.Value.GetProperty("claims").EnumerateArray())
-            {
-                var claim = new CandidateClaim
+                db.Add(new CandidateClaim
                 {
                     SessionId = session.Id, Claim = c.GetProperty("claim").GetString()!, Quote = c.GetProperty("quote").GetString()!,
                     Skill = c.GetProperty("skill").GetString()!,
-                };
-                claims.Add(claim);
-                db.Add(claim);
-            }
-            await db.SaveChangesAsync(cancellationToken); // claims are kept even if the follow-up below fails
-            if (claims.Count == 0)
-            {
-                return new NothingToAsk("No specific experience to ask about.");
+                });
             }
         }
-
-        var list = string.Join("\n", claims.Select(c => "- " + c.Claim));
-        var follow = await CallAsync(gateway, "interview.claim_follow_up",
-            new() { ["role"] = session.RoleTitle, ["claims"] = list }, invocations, cancellationToken);
-        return follow.Outcome switch
-        {
-            AiOutcome.Ok => new Generated(follow.Output!.Value.GetProperty("question").GetString()!,
-                follow.Output.Value.GetProperty("about_claim").GetString(), Ref(follow)),
-            AiOutcome.Unavailable => new Unavailable(),
-            _ => new NotAssessed("The Interview Agent could not write an acceptable question, so it was left out."),
-        };
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     private async Task<Outcome> CodeFollowUpAsync(DbContext db, IAiGateway gateway, AssessmentSession session, InterviewItem item,
@@ -311,7 +351,7 @@ internal sealed partial class InterviewWorker(GenerationQueue queue, IServiceSco
     private static string Ref(AiPromptResult r) =>
         r.Invocation is { PromptId: { } id, PromptVersion: { } v } ? id + "@" + v : "unknown";
 
-    private static ModelInvocation ToRecord(AiInvocation inv, Guid sessionId, Guid itemId, DateTimeOffset now) => new()
+    private static ModelInvocation ToRecord(AiInvocation inv, Guid sessionId, Guid? itemId, DateTimeOffset now) => new()
     {
         SessionId = sessionId, ItemId = itemId, ExternalId = inv.InvocationId, PromptId = inv.PromptId, PromptVersion = inv.PromptVersion,
         PromptHash = inv.PromptHash, InputHash = inv.InputHash, ModelName = inv.ModelName, ModelDigest = inv.ModelDigest, Attempts = inv.Attempts,

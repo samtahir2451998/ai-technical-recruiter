@@ -139,14 +139,26 @@ class PromptVersion(BaseModel):
         return {m.group("named") or m.group("braced") for m in string.Template.pattern.finditer(self.system + self.user_template)
                 if m.group("named") or m.group("braced")}
 
+    @property
+    def guard_variables(self) -> set[str]:
+        """Inputs used only by code guards (never inserted into the prompt), e.g. the candidate's own words for quote checks."""
+        if self.guards is None:
+            return set()
+        names = {v.source_variable for v in self.guards.verbatim}
+        if self.guards.grounding:
+            names.add(self.guards.grounding.source_variable)
+        return names - self.variables
+
     def render(self, values: dict[str, str]) -> GenerateStructuredRequest:
-        missing, extra = self.variables - values.keys(), values.keys() - self.variables
+        missing = (self.variables | self.guard_variables) - values.keys()
+        extra = values.keys() - self.variables - self.guard_variables
         if missing or extra:
             raise ValueError(f"variables: missing {sorted(missing)}, unexpected {sorted(extra)}")
         too_long = [k for k, v in values.items() if len(v) > MAX_VARIABLE_CHARS]
         if too_long:
             raise ValueError(f"variables longer than {MAX_VARIABLE_CHARS} characters: {too_long}")
-        fill = lambda text: string.Template(text).substitute(values)  # noqa: E731 — values are data, inserted once, never re-parsed
+        template_values = {k: v for k, v in values.items() if k in self.variables}
+        fill = lambda text: string.Template(text).substitute(template_values)  # noqa: E731 — values are data, inserted once, never re-parsed
         return GenerateStructuredRequest(
             task=self.id,
             messages=[ChatMessage(role="system", content=fill(self.system)), ChatMessage(role="user", content=fill(self.user_template))],

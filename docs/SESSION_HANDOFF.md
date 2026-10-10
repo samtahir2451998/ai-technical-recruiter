@@ -107,3 +107,9 @@ PostgreSQL (D02); credits charged at assessment start, no refund on quit, free r
 - Live run with qwen3.5:4b on this laptop: full interview OK; 4 AI calls, 909 input + 526 output tokens.
 - CI now runs only on ready PRs (not after merge).
 - **Next:** owner decision on (1) conversational Stage 1 (agent asks after every answer) and (2) voice models for PR B (STT + TTS licence check before download).
+
+## Update 2026-10-10 (night): Phase 4 PR B — hands-free voice interview
+- Owner wants an interactive, agentic AI recruiter: voice mode default (agent speaks, mic opens by itself, end of answer by silence, auto-send after 3 s unless unclear), typing always available; Stage 1 = opening + 3 agent turns reacting to each answer (interview.conversation v1); claims listed in the background. ADR-0015.
+- Speech-to-text: faster-whisper 1.2.1 + Whisper large-v3-turbo (MIT, pinned revision, src/ai/models git-ignored). Works on CPU (13 s speech -> ~14-31 s); GPU needs NVIDIA cuBLAS/cuDNN wheels (owner approved) — **download in progress at ~0.1 MB/s**; GPU switches on automatically once installed (then measure VRAM next to Qwen).
+- Agent voice: browser speech synthesis (free). Server voice (Kokoro etc.) = optional later.
+- **Owner to test voice by hand** (automation cannot speak into a microphone).

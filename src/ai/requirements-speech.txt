@@ -1,0 +1,30 @@
+# Speech-to-text (P04-06): faster-whisper + Whisper large-v3-turbo. Separate from requirements.txt so CI (stub transcriber)
+# never downloads it. Exact pins, wheels only, each released >= 2 weeks before install; licences in docs/LICENSE_REGISTER_TEMPLATE.csv.
+#   pip install --only-binary=:all: -r requirements-speech.txt
+-r requirements.txt
+faster-whisper==1.2.1
+ctranslate2==4.8.2
+av==17.1.0
+onnxruntime==1.23.2
+tokenizers==0.23.2
+huggingface-hub==0.36.2
+numpy==2.2.6
+protobuf==7.36.2
+sympy==1.14.0
+mpmath==1.3.0
+flatbuffers==25.12.19
+coloredlogs==15.0.1
+humanfriendly==10.0
+pyreadline3==3.5.6; sys_platform == "win32"
+PyYAML==6.0.3
+tqdm==4.70.1
+filelock==4.0.3
+fsspec==2026.9.0
+requests==2.34.2
+urllib3==2.8.0
+charset-normalizer==3.5.1
+packaging==26.3
+# GPU (optional, NVIDIA): CUDA 12 runtime for CTranslate2. Free under NVIDIA's licence (not open source). Without them
+# speech-to-text runs on the CPU (slower).
+nvidia-cublas-cu12==12.9.2.10; platform_machine == "AMD64" or platform_machine == "x86_64"
+nvidia-cudnn-cu12==9.26.0.51; platform_machine == "AMD64" or platform_machine == "x86_64"

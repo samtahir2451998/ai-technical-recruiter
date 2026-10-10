@@ -69,7 +69,7 @@ public sealed class TypedInterviewTests(PostgresFixture postgres)
     private static async Task<HttpClient> CandidateAsync(Setup s, bool agree = true)
     {
         var email = "c" + Guid.NewGuid().ToString("N")[..8] + "@example.test";
-        (await s.Owner.PostAsJsonAsync($"/api/v1/tenants/{s.Tenant}/candidate-invitations", new { email, roleTitle = "Backend Engineer" })).EnsureSuccessStatusCode();
+        (await s.Owner.PostAsJsonAsync($"/api/v1/tenants/{s.Tenant}/candidate-invitations", new { email, displayName = "Bilal Ahmed", roleTitle = "Backend Engineer" })).EnsureSuccessStatusCode();
         var browser = s.Api.NewBrowser();
         var token = s.Api.Email.LatestInviteToken(email);
         (await browser.PostAsJsonAsync("/api/v1/candidate-access/code", new { token })).EnsureSuccessStatusCode();
@@ -83,14 +83,20 @@ public sealed class TypedInterviewTests(PostgresFixture postgres)
         return browser;
     }
 
+    /// <summary>Stage 1 is a conversation: the opening question, then three Interview Agent questions, each after an answer.</summary>
     private static async Task<AssessmentDto> FinishStage1Async(HttpClient candidate)
     {
         var view = await PostAsync(candidate, "/start");
+        Assert.Equal(("Bilal Ahmed", "Acme"), (view.CandidateName, view.CompanyName)); // the agent greets the candidate by name
         view = await AnswerAsync(candidate, view.CurrentItemId!.Value, "I built the payments API in ASP.NET Core with PostgreSQL.");
-        view = await AnswerAsync(candidate, view.CurrentItemId!.Value, "Mostly C#, EF Core and SQL for internal APIs.");
-        view = await WaitForAsync(candidate, v => v.CurrentItemId is { } id && v.Items.Single(i => i.Id == id).Status == "Open");
-        Assert.Equal("ClaimFollowUp", view.Current.Kind);
-        return await AnswerAsync(candidate, view.CurrentItemId!.Value, "I split it into a gateway and a ledger service.");
+        for (var turn = 1; turn <= 3; turn++)
+        {
+            view = await WaitForAsync(candidate, v => v.CurrentItemId is { } id && v.Items.Single(i => i.Id == id).Status == "Open");
+            Assert.Equal("Conversation", view.Current.Kind);
+            Assert.Contains("question " + turn, view.Current.Question, StringComparison.Ordinal);
+            view = await AnswerAsync(candidate, view.CurrentItemId!.Value, "Answer number " + turn + " about the gateway and ledger services.");
+        }
+        return view;
     }
 
     [Fact]
@@ -146,8 +152,10 @@ public sealed class TypedInterviewTests(PostgresFixture postgres)
         Assert.StartsWith("Your answer to: Write a C# method", questionsAskedAbout[0], StringComparison.Ordinal); // pasted answer asked first
 
         await using var db = PostgresFixture.CreateContext(s.Cs, s.Tenant);
-        Assert.Single(await db.Set<CandidateClaim>().ToListAsync(), c => c.Status == "Unverified");
-        Assert.Equal(4, await db.Set<ModelInvocation>().CountAsync()); // claims + claim follow-up + 2 code follow-ups
+        Assert.Single(await db.Set<CandidateClaim>().ToListAsync(), c => c.Status == "Unverified"); // listed in the background after Stage 1
+        Assert.Equal(6, await db.Set<ModelInvocation>().CountAsync()); // 3 conversation turns + claims + 2 code follow-ups
+        var conversation = s.Ai.Calls.Where(c => c.PromptId == "interview.conversation").Select(c => c.Variables["conversation"]).ToList();
+        Assert.Contains("Candidate: Answer number 2", conversation[2], StringComparison.Ordinal); // each turn sees the answers so far
         var audit = await db.Set<AuditEvent>().Select(e => e.Action).ToListAsync();
         Assert.Contains("assessment.started", audit);
         Assert.Contains("credit.consumed", audit);
@@ -197,10 +205,9 @@ public sealed class TypedInterviewTests(PostgresFixture postgres)
     {
         using var s = await StartAsync();
         using var candidate = await CandidateAsync(s);
-        s.Ai.Failures["interview.claims"] = AiOutcome.Unavailable;
+        s.Ai.Failures["interview.conversation"] = AiOutcome.Unavailable;
         var view = await PostAsync(candidate, "/start");
         view = await AnswerAsync(candidate, view.CurrentItemId!.Value, "I built the payments API.");
-        view = await AnswerAsync(candidate, view.CurrentItemId!.Value, "C# and SQL.");
         view = await WaitForAsync(candidate, v => v.SystemPaused);
 
         var blocked = await candidate.PostAsJsonAsync($"/api/v1/candidate/assessment/items/{view.CurrentItemId}/skip", new { });
@@ -209,7 +216,7 @@ public sealed class TypedInterviewTests(PostgresFixture postgres)
         s.Ai.Failures.Clear();
         await PostAsync(candidate, "/resume");
         view = await WaitForAsync(candidate, v => !v.SystemPaused && v.CurrentItemId is { } id && v.Items.Single(i => i.Id == id).Status == "Open");
-        Assert.Equal("ClaimFollowUp", view.Current.Kind);
+        Assert.Equal("Conversation", view.Current.Kind);
     }
 
     [Fact]
@@ -217,13 +224,12 @@ public sealed class TypedInterviewTests(PostgresFixture postgres)
     {
         using var s = await StartAsync();
         using var candidate = await CandidateAsync(s);
-        s.Ai.Failures["interview.claim_follow_up"] = AiOutcome.InvalidOutput;
+        s.Ai.Failures["interview.conversation"] = AiOutcome.InvalidOutput;
         var view = await PostAsync(candidate, "/start");
         view = await AnswerAsync(candidate, view.CurrentItemId!.Value, "I built the payments API.");
-        view = await AnswerAsync(candidate, view.CurrentItemId!.Value, "C# and SQL.");
         view = await WaitForAsync(candidate, v => v.State == "Stage2");
 
-        var skipped = Assert.Single(view.Items, i => i.Kind == "ClaimFollowUp");
+        var skipped = Assert.Single(view.Items, i => i.Kind == "Conversation"); // the conversation stops; no more agent turns
         Assert.Equal("NotAssessed", skipped.Status);
         Assert.Null(skipped.Question); // nothing guessed or shown
     }
@@ -270,5 +276,40 @@ public sealed class TypedInterviewTests(PostgresFixture postgres)
             var ex = await Assert.ThrowsAsync<PostgresException>(() => cmd.ExecuteNonQueryAsync());
             Assert.Contains("append-only", ex.MessageText, StringComparison.Ordinal);
         }
+    }
+
+    [Fact]
+    public async Task A_spoken_answer_becomes_text_for_the_open_question_and_the_audio_is_not_kept()
+    {
+        using var s = await StartAsync();
+        using var candidate = await CandidateAsync(s);
+        var view = await PostAsync(candidate, "/start");
+        var url = $"/api/v1/candidate/assessment/items/{view.CurrentItemId}/transcribe?language=en";
+
+        using var audio = new ByteArrayContent(new byte[4096]);
+        audio.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("audio/webm");
+        var spoken = await candidate.PostAsync(new Uri(url, UriKind.Relative), audio);
+        Assert.Equal(HttpStatusCode.OK, spoken.StatusCode);
+        var transcript = (await spoken.Content.ReadFromJsonAsync<JsonElement>(Json));
+        Assert.Equal("I cached order lookups in Redis.", transcript.GetProperty("text").GetString());
+        Assert.False(transcript.GetProperty("lowConfidence").GetBoolean());
+        Assert.Equal((4096, "audio/webm"), Assert.Single(s.Ai.Recordings));
+
+        // Only audio, only for the open question; outages fall back to typing.
+        using var text = new StringContent("not audio");
+        Assert.Equal(HttpStatusCode.UnsupportedMediaType, (await candidate.PostAsync(new Uri(url, UriKind.Relative), text)).StatusCode);
+        using var other = new ByteArrayContent(new byte[10]);
+        other.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("audio/webm");
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await candidate.PostAsync(new Uri($"/api/v1/candidate/assessment/items/{Guid.NewGuid()}/transcribe", UriKind.Relative), other)).StatusCode);
+        s.Ai.SpeechReply = Aitr.SharedKernel.Ai.SpeechResult.Failed(Aitr.SharedKernel.Ai.SpeechOutcome.Unavailable);
+        using var again = new ByteArrayContent(new byte[10]);
+        again.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("audio/webm");
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await candidate.PostAsync(new Uri(url, UriKind.Relative), again)).StatusCode);
+
+        // Nothing was answered or stored by speaking: the candidate still reviews and submits the text.
+        var after = await GetAsync(candidate);
+        Assert.Equal(view.CurrentItemId, after.CurrentItemId);
+        Assert.Null(after.Current.Answer);
     }
 }

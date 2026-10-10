@@ -122,6 +122,46 @@ internal sealed partial class HttpAiGateway : IAiGateway
         }
     }
 
+    public async Task<SpeechResult> TranscribeAsync(byte[] audio, string contentType, string? language, CancellationToken cancellationToken = default)
+    {
+        if (_options.Key.Length == 0)
+        {
+            return SpeechResult.Failed(SpeechOutcome.Unavailable);
+        }
+        await _gpu.WaitAsync(cancellationToken); // speech-to-text shares the GPU with the language model
+        try
+        {
+            var path = "v1/transcribe" + (language is { Length: > 0 } ? "?language=" + Uri.EscapeDataString(language) : string.Empty);
+            using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = new ByteArrayContent(audio) };
+            request.Content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(contentType);
+            request.Headers.Add("X-AITR-AI-Key", _options.Key);
+            using var response = await _http.SendAsync(request, cancellationToken);
+            if (response.StatusCode == HttpStatusCode.UnprocessableEntity)
+            {
+                return SpeechResult.Failed(SpeechOutcome.Unclear);
+            }
+            if (!response.IsSuccessStatusCode)
+            {
+                LogFailed(_logger, "transcribe", ((int)response.StatusCode).ToString(System.Globalization.CultureInfo.InvariantCulture));
+                return SpeechResult.Failed(SpeechOutcome.Unavailable);
+            }
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
+            return new SpeechResult(SpeechOutcome.Ok, body.GetProperty("text").GetString() ?? string.Empty, body.GetProperty("confidence").GetDouble(),
+                body.GetProperty("low_confidence").GetBoolean(),
+                body.TryGetProperty("language", out var lang) && lang.ValueKind == JsonValueKind.String ? lang.GetString() : null,
+                body.GetProperty("duration_s").GetDouble());
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException && !cancellationToken.IsCancellationRequested)
+        {
+            LogFailed(_logger, "transcribe", ex.GetType().Name);
+            return SpeechResult.Failed(SpeechOutcome.Unavailable);
+        }
+        finally
+        {
+            _gpu.Release();
+        }
+    }
+
     private static AiInvocation? InvocationFromDetail(JsonElement body) =>
         body.TryGetProperty("detail", out var detail) && detail.ValueKind == JsonValueKind.Object &&
         detail.TryGetProperty("invocation", out var inv) ? ReadInvocation(inv) : null;

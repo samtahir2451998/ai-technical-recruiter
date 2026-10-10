@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Aitr.Modules.Assessments.Endpoints;
 
 public sealed record AssessmentItemView(Guid Id, int Stage, string Kind, string Status, string? Question, string? About, bool ByAgent,
-    string? Answer, string? Draft, DateTimeOffset? DraftSavedAt, string? Note);
+    string? Answer, string? Draft, DateTimeOffset? DraftSavedAt, string? Note, bool WrittenAnswer = false);
 
 public sealed record AssessmentView(
     bool Started,
@@ -26,7 +26,11 @@ public sealed record AssessmentView(
     Guid? CurrentItemId,
     IReadOnlyList<AssessmentItemView> Items,
     string RoleTitle,
-    string ContentVersion);
+    string ContentVersion,
+    string? CandidateName = null,
+    string? CompanyName = null);
+
+public sealed record TranscriptView(string Text, double Confidence, bool LowConfidence, string? Language, double DurationSeconds);
 
 public sealed record TextBody(string Text);
 
@@ -52,6 +56,8 @@ internal static class AssessmentEndpoints
         g.MapPost("/items/{itemId:guid}/skip", SkipAsync).WithSummary("Skip the open question (also stops one being written).");
         g.MapPost("/resume", ResumeAsync).WithSummary("Continue after a technical pause; the timer gets the paused time back.");
         g.MapPost("/events", EventAsync).WithSummary("Integrity hooks: focus lost/returned and paste size (no content).");
+        g.MapPost("/items/{itemId:guid}/transcribe", TranscribeAsync)
+            .WithSummary("P04-06: speak an answer — audio in, text out (with confidence). The audio is never stored; the candidate edits and submits the text.");
     }
 
     private sealed record Loaded(AssessmentSession Session, List<InterviewItem> Items);
@@ -74,8 +80,8 @@ internal static class AssessmentEndpoints
             items.Where(i => i.Status is ItemStatus.Open or ItemStatus.Generating).OrderBy(i => i.Ordinal).FirstOrDefault()?.Id,
             items.Where(i => i.Status != ItemStatus.Waiting).OrderBy(i => i.Ordinal) // future questions stay hidden
                 .Select(i => new AssessmentItemView(i.Id, i.Stage, i.Kind, i.Status, i.Question, i.About, i.Kind != ItemKind.Fixed,
-                    i.Answer, i.Draft, i.DraftSavedAt, i.Note)).ToList(),
-            s.RoleTitle, s.ContentVersion);
+                    i.Answer, i.Draft, i.DraftSavedAt, i.Note, InterviewContent.IsWrittenAnswer(i.ContentKey))).ToList(),
+            s.RoleTitle, s.ContentVersion, s.CandidateName, s.CompanyName);
 
     /// <summary>Applies one change under the session lock, moves the state machine on, saves, queues AI questions and notifies.</summary>
     private static async Task<Results<Ok<AssessmentView>, NotFound, ProblemHttpResult>> MutateAsync(
@@ -97,9 +103,9 @@ internal static class AssessmentEndpoints
             var now = clock.GetUtcNow();
             var wasCompleted = loaded.Session.State == SessionState.Completed;
             var largePaste = await AssessmentQueries.LargePasteItemsAsync(db, loaded.Session.Id);
-            SessionEngine.Advance(loaded.Session, loaded.Items, now, largePaste); // apply any deadline that passed before acting
+            var before = SessionEngine.Advance(loaded.Session, loaded.Items, now, largePaste); // apply any deadline that passed before acting
             problem = change(loaded, now);
-            SessionEngine.Advance(loaded.Session, loaded.Items, now, largePaste);
+            var after = SessionEngine.Advance(loaded.Session, loaded.Items, now, largePaste);
             db.AddRange(loaded.Items.Where(i => db.Entry(i).State == EntityState.Detached)); // items created by either step
             if (!wasCompleted && loaded.Session.State == SessionState.Completed)
             {
@@ -110,6 +116,10 @@ internal static class AssessmentEndpoints
             foreach (var id in loaded.Items.Where(i => loaded.Session.SystemPausedAt is null && i.Status == ItemStatus.Generating && !queue.IsQueued(i.Id)).Select(i => i.Id))
             {
                 queue.Enqueue(new GenerationJob(access.TenantId, loaded.Session.Id, id));
+            }
+            if (before.ExtractClaims || after.ExtractClaims)
+            {
+                queue.Enqueue(GenerationJob.Claims(access.TenantId, loaded.Session.Id));
             }
             if (changed && notifyOthers)
             {
@@ -140,7 +150,7 @@ internal static class AssessmentEndpoints
 
     private static async Task<Results<Ok<AssessmentView>, ProblemHttpResult>> StartAsync(
         RequestContext request, DbContext db, ICandidateInvitations invitations, GenerationQueue queue, IAuditLog audit, TimeProvider clock,
-        Aitr.SharedKernel.Ai.IAiGateway ai)
+        Aitr.SharedKernel.Ai.IAiGateway ai, Aitr.SharedKernel.Tenancy.IWorkspaceDirectory workspaces)
     {
         var access = request.Candidate!;
         var info = await invitations.GetAsync(access.InvitationId);
@@ -159,6 +169,7 @@ internal static class AssessmentEndpoints
         {
             InvitationId = access.InvitationId, CandidateId = access.CandidateId, RoleTitle = info.RoleTitle,
             ContentVersion = InterviewContent.Version, StartedAt = now, CreditConsumedAt = now,
+            CandidateName = info.CandidateName, CompanyName = await workspaces.ActiveNameAsync(access.TenantId),
         };
         var items = SessionEngine.CreateFixedItems(session);
         SessionEngine.Advance(session, items, now, new HashSet<Guid>());
@@ -268,6 +279,52 @@ internal static class AssessmentEndpoints
             }
             return null; // questions still marked "being written" are queued again by MutateAsync
         });
+
+    /// <summary>Allowed recording formats (what browsers' MediaRecorder produces).</summary>
+    private static readonly string[] AudioTypes = ["audio/webm", "audio/ogg", "audio/mp4", "audio/wav", "audio/mpeg"];
+
+    private static async Task<Results<Ok<TranscriptView>, NotFound, ProblemHttpResult>> TranscribeAsync(Guid itemId, string? language, HttpRequest http,
+        RequestContext request, DbContext db, Aitr.SharedKernel.Ai.IAiGateway ai, TimeProvider clock)
+    {
+        var contentType = http.ContentType?.Split(';')[0].Trim().ToLowerInvariant() ?? string.Empty;
+        if (!AudioTypes.Contains(contentType))
+        {
+            return TypedResults.Problem("Send the recording as audio (webm, ogg, mp4, wav or mpeg).", statusCode: StatusCodes.Status415UnsupportedMediaType);
+        }
+        var loaded = await LoadAsync(db, request.Candidate!.InvitationId, track: false);
+        if (loaded is null)
+        {
+            return TypedResults.NotFound();
+        }
+        var problem = CheckCurrent(loaded, itemId, clock.GetUtcNow(), allowGenerating: false, out _);
+        if (problem is not null)
+        {
+            return problem; // only the open question can be answered by voice
+        }
+
+        using var buffer = new MemoryStream();
+        var chunk = new byte[81920];
+        int read;
+        while ((read = await http.Body.ReadAsync(chunk, http.HttpContext.RequestAborted)) > 0)
+        {
+            buffer.Write(chunk, 0, read);
+            if (buffer.Length > MaxAudioBytes)
+            {
+                return TypedResults.Problem("The recording is too long. Keep spoken answers under 5 minutes.", statusCode: StatusCodes.Status413PayloadTooLarge);
+            }
+        }
+        var result = await ai.TranscribeAsync(buffer.ToArray(), contentType, language, http.HttpContext.RequestAborted);
+        return result.Outcome switch
+        {
+            Aitr.SharedKernel.Ai.SpeechOutcome.Ok when result.Text.Length > 0 =>
+                TypedResults.Ok(new TranscriptView(result.Text, result.Confidence, result.LowConfidence, result.Language, result.DurationSeconds)),
+            Aitr.SharedKernel.Ai.SpeechOutcome.Unavailable =>
+                TypedResults.Problem("Voice answers are not available right now. Please type your answer — nothing is lost.", statusCode: StatusCodes.Status503ServiceUnavailable),
+            _ => TypedResults.Problem("We could not hear that clearly. Try again closer to the microphone, or type your answer.", statusCode: StatusCodes.Status400BadRequest),
+        };
+    }
+
+    public const int MaxAudioBytes = 10 * 1024 * 1024;
 
     private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> EventAsync(EventBody body, RequestContext request, DbContext db, TimeProvider clock)
     {

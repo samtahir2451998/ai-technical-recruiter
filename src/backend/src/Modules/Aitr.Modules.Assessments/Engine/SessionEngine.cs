@@ -3,7 +3,11 @@ using Aitr.Modules.Assessments.Domain;
 namespace Aitr.Modules.Assessments.Engine;
 
 /// <summary>Result of moving a session forward: new items to save and AI questions to write.</summary>
-internal sealed record AdvanceResult(List<InterviewItem> NewItems, List<Guid> ToGenerate);
+internal sealed record AdvanceResult(List<InterviewItem> NewItems, List<Guid> ToGenerate)
+{
+    /// <summary>Stage 1 just ended: list the candidate's claims in the background (evidence for Phase 7; no question).</summary>
+    public bool ExtractClaims { get; set; }
+}
 
 /// <summary>
 /// P04-01 state machine. The only place that decides what comes next; it runs after every change (start, answer, skip,
@@ -67,19 +71,26 @@ internal static class SessionEngine
             switch (session.State)
             {
                 case SessionState.Stage1:
-                    if (!items.Any(i => i.Kind == ItemKind.ClaimFollowUp) &&
-                        items.Any(i => i.Stage == 1 && i.Kind == ItemKind.Fixed && i.Status == ItemStatus.Answered))
+                {
+                    // Conversation: after each answer the Interview Agent writes the next question, up to ConversationTurns.
+                    // It stops early if nothing was answered or the agent could not write an acceptable question.
+                    var turns = items.Count(i => i.Kind == ItemKind.Conversation);
+                    var answered = items.Any(i => i.Stage == 1 && i.Status == ItemStatus.Answered);
+                    var agentFailed = items.Any(i => i.Kind == ItemKind.Conversation && i.Status == ItemStatus.NotAssessed);
+                    if (answered && !agentFailed && turns < InterviewContent.ConversationTurns)
                     {
                         Add(result, items, new InterviewItem
                         {
-                            SessionId = session.Id, Stage = 1, Ordinal = 25, Kind = ItemKind.ClaimFollowUp, Status = ItemStatus.Generating,
+                            SessionId = session.Id, Stage = 1, Ordinal = 10 + turns + 1, Kind = ItemKind.Conversation, Status = ItemStatus.Generating,
                         });
                         continue;
                     }
+                    result.ExtractClaims = answered;
                     session.State = SessionState.Stage2;
                     session.Stage2StartedAt = now;
                     session.Stage2DeadlineAt = now + InterviewContent.Stage2Duration;
                     continue;
+                }
 
                 case SessionState.Stage2:
                     session.State = SessionState.Stage3;

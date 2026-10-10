@@ -17,6 +17,7 @@ internal sealed class CandidateInvitationsQuery(DbContext db, ICandidateNoticeCa
         }
         var current = await Onboarding.NoticesForAsync(notices, workspaces, invitation.TenantId);
         var latest = await Onboarding.LatestAnswersAsync(db, invitation.CandidateId);
-        return new CandidateInvitationInfo(invitation.Id, invitation.CandidateId, invitation.RoleTitle, Onboarding.IsComplete(current, latest));
+        var name = await db.Set<Candidate>().Where(c => c.Id == invitation.CandidateId).Select(c => c.DisplayName).SingleOrDefaultAsync(cancellationToken);
+        return new CandidateInvitationInfo(invitation.Id, invitation.CandidateId, invitation.RoleTitle, Onboarding.IsComplete(current, latest), name);
     }
 }

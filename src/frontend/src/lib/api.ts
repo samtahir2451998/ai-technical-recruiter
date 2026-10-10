@@ -96,7 +96,7 @@ export interface InvitationPreview {
 export interface AssessmentItem {
   id: string;
   stage: number;
-  kind: 'Fixed' | 'ClaimFollowUp' | 'CodeFollowUp';
+  kind: 'Fixed' | 'Conversation' | 'CodeFollowUp';
   status: 'Generating' | 'Open' | 'Answered' | 'Skipped' | 'TimedOut' | 'NotAssessed';
   question: string | null;
   about: string | null;
@@ -105,6 +105,8 @@ export interface AssessmentItem {
   draft: string | null;
   draftSavedAt: string | null;
   note: string | null;
+  /** Code or SQL: typed even in a voice interview. */
+  writtenAnswer: boolean;
 }
 
 export interface Assessment {
@@ -120,4 +122,6 @@ export interface Assessment {
   items: AssessmentItem[];
   roleTitle: string;
   contentVersion: string;
+  candidateName: string | null;
+  companyName: string | null;
 }
