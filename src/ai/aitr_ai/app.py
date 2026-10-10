@@ -6,6 +6,7 @@ latency, token counts and outcome (CLAUDE.md rule 4).
 
 from __future__ import annotations
 
+import asyncio
 import hmac
 import logging
 from contextlib import asynccontextmanager
@@ -70,6 +71,7 @@ def create_app(settings: Settings | None = None, adapter: InferenceAdapter | Non
         yield
         await app.state.adapter.aclose()
 
+    warming: list = []  # the one-time speech-model load started by /v1/warmup
     app = FastAPI(title="AITR AI service", version="1", lifespan=lifespan,
                   docs_url="/docs" if settings.docs else None, redoc_url=None,
                   openapi_url="/openapi.json" if settings.docs else None)
@@ -111,7 +113,10 @@ def create_app(settings: Settings | None = None, adapter: InferenceAdapter | Non
 
     @app.post("/v1/warmup", dependencies=[Depends(require_key)])
     async def warmup(a: Adapter) -> dict:
-        """Called when an interview starts so the first question does not wait for the model to load."""
+        """Called when an interview starts so the first question (and the first spoken answer) does not wait for a model to load."""
+        stt_warm_up = getattr(transcriber, "warm_up", None)
+        if stt_warm_up is not None and not warming:
+            warming.append(asyncio.create_task(stt_warm_up()))  # in the background; kept so it is not garbage-collected
         return {"ready": await a.warm_up()}
 
     @app.get("/v1/model", response_model=ModelInfo, dependencies=[Depends(require_key)])

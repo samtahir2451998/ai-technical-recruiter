@@ -172,6 +172,10 @@ class WhisperTranscriber:
             raise TranscriptionError("the recording could not be read") from exc
         return summarise(segments, info.duration, info.language, round(info.language_probability, 3))
 
+    async def warm_up(self) -> None:
+        """Load the speech model now (it takes ~10 s the first time) so the first spoken answer is not slow."""
+        await asyncio.to_thread(self._load)
+
     async def transcribe(self, audio: bytes, language: str | None = None, hint: str | None = None) -> TranscriptResult:
         async with self._run_lock:
             return await asyncio.to_thread(self._run, audio, language, build_prompt(hint))

@@ -58,6 +58,23 @@ class InvocationFailed(Exception):
         self.invocation = invocation
 
 
+def problem_kinds(problems: list[str]) -> list[str]:
+    """Content-free categories of refusal reasons, safe to log (the reasons themselves can contain candidate words)."""
+    def kind(p: str) -> str:
+        if p.startswith("$"):
+            return "schema"
+        if "copied exactly" in p:
+            return "quote"
+        if " cite" in p:
+            return "grounding"
+        if "verdicts" in p:
+            return "forbidden"
+        if "JSON" in p or "json" in p:
+            return "not_json"
+        return "other"
+    return sorted({kind(p) for p in problems})
+
+
 def input_hash(request: GenerateStructuredRequest) -> str:
     payload = json.dumps({"messages": [m.model_dump() for m in request.messages], "schema": request.json_schema},
                          sort_keys=True, ensure_ascii=False)
@@ -80,6 +97,7 @@ async def run_structured(adapter: InferenceAdapter, request: GenerateStructuredR
     tokens_out: int | None = None
     last: AdapterAnswer | None = None
     problems: list[str] = []
+    seen: list[str] = []  # every refusal reason across attempts, reduced to categories in the record
 
     def record(outcome: Outcome) -> InvocationRecord:
         inv = InvocationRecord(
@@ -87,7 +105,8 @@ async def run_structured(adapter: InferenceAdapter, request: GenerateStructuredR
             prompt_id=prompt.id if prompt else None, prompt_version=prompt.version if prompt else None,
             prompt_hash=prompt.hash if prompt else None, input_hash=input_hash(request),
             model=last.model if last else None, attempts=attempts, outcome=outcome,
-            input_tokens=tokens_in, output_tokens=tokens_out, latency_ms=latency)
+            input_tokens=tokens_in, output_tokens=tokens_out, latency_ms=latency,
+            problem_kinds=problem_kinds(seen) if outcome != "ok" else [])
         sink.record(inv)
         return inv
 
@@ -102,6 +121,7 @@ async def run_structured(adapter: InferenceAdapter, request: GenerateStructuredR
             if exc.unavailable:
                 raise InvocationFailed(record("unavailable"), str(exc)) from exc
             problems = [str(exc)]  # e.g. not JSON: worth one more try
+            seen += problems
             messages = messages + [ChatMessage(role="user", content="Your last reply was not a JSON object. Reply only with JSON that matches the schema.")]
             continue
         latency += last.usage.latency_ms
@@ -110,6 +130,7 @@ async def run_structured(adapter: InferenceAdapter, request: GenerateStructuredR
         problems = validate(last.output, request.json_schema)
         if not problems and check is not None:
             problems = check(last.output)
+        seen += problems
         if not problems:
             output = finalize(last.output) if finalize is not None else last.output
             return GenerateStructuredResponse(output=output, invocation=record("ok"))
