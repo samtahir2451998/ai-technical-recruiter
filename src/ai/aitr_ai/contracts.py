@@ -70,6 +70,8 @@ class Usage(_Strict):
     input_tokens: int | None = None
     output_tokens: int | None = None
     latency_ms: int
+    #: Time the model spent generating output tokens (Ollama eval_duration), for tokens/second.
+    generation_ms: int | None = None
 
 
 class AdapterAnswer(_Strict):
