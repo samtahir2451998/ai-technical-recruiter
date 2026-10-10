@@ -39,8 +39,11 @@ export function CandidateInvitations() {
           <div className="mt-6 border-t border-line pt-5">
             {me.onboardingComplete ? (
               <p className="text-sm text-ink-muted">
-                You're all set. The assessment itself opens in a later release; the company will contact you. You can change your camera choice on the{' '}
-                <Link to="/candidate/privacy" className="font-semibold text-primary underline">Privacy</Link> page.
+                You're all set. The assessment itself opens in a later release; the company will contact you.
+                {me.notices.some((n) => n.kind === 'Choice') && (
+                  <> You can change your camera choice on the{' '}
+                    <Link to="/candidate/privacy" className="font-semibold text-primary underline">Privacy</Link> page.</>
+                )}
               </p>
             ) : (
               <Button onClick={() => navigate('/candidate/onboarding')}>Read and agree</Button>
@@ -175,7 +178,9 @@ export function CandidatePrivacy() {
         </Card>
         <div className="flex flex-col gap-6">
           <Card title="Change an answer" icon={ShieldCheck}>
-            <p className="text-sm text-ink-muted">You can change your camera choice at any time. Earlier answers stay in the history.</p>
+            <p className="text-sm text-ink-muted">
+              {me.notices.some((n) => n.kind === 'Choice') ? 'You can change your camera choice at any time.' : 'You can read the notices again at any time.'} Earlier answers stay in the history.
+            </p>
             <div className="mt-auto pt-5"><Button variant="secondary" onClick={() => navigate('/candidate/onboarding')}>Review notices</Button></div>
           </Card>
           <Card title="See, correct or delete my data" icon={FileCheck2}>
