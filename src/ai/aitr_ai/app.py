@@ -22,6 +22,8 @@ from .config import Settings
 from .contracts import GenerateStructuredRequest, GenerateStructuredResponse, HealthResponse, ModelInfo
 from .prompts import PromptRegistry, guard_hooks
 from .runner import InvocationFailed, InvocationSink, JsonLinesSink, run_structured
+from urllib.parse import unquote
+
 from .speech import MAX_AUDIO_BYTES, Transcriber, TranscriptionError, TranscriptResult, WhisperTranscriber
 
 log = logging.getLogger("aitr_ai")
@@ -81,8 +83,10 @@ def create_app(settings: Settings | None = None, adapter: InferenceAdapter | Non
         return await a.health()
 
     @app.post("/v1/transcribe", response_model=TranscriptResult, dependencies=[Depends(require_key)])
-    async def transcribe(request: Request, language: str | None = None) -> TranscriptResult:
-        """P04-06: raw audio body (e.g. audio/webm) -> text with confidence. Audio stays in memory and is never stored or logged."""
+    async def transcribe(request: Request, language: str | None = None,
+                         x_aitr_stt_hint: Annotated[str | None, Header()] = None) -> TranscriptResult:
+        """P04-06: raw audio body (e.g. audio/webm) -> text with confidence. Audio stays in memory and is never stored or logged.
+        The optional hint header (percent-encoded role + question) improves technical words; it is never logged."""
         if transcriber is None:
             raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Speech-to-text is not configured.")
         if language is not None and not (2 <= len(language) <= 5 and language.replace("-", "").isalpha()):
@@ -96,7 +100,7 @@ def create_app(settings: Settings | None = None, adapter: InferenceAdapter | Non
             if len(audio) > MAX_AUDIO_BYTES:
                 raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "Recording is too long.")
         try:
-            result = await transcriber.transcribe(bytes(audio), language)
+            result = await transcriber.transcribe(bytes(audio), language, unquote(x_aitr_stt_hint) if x_aitr_stt_hint else None)
         except TranscriptionError as exc:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
         except RuntimeError as exc:

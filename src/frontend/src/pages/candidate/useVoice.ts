@@ -11,6 +11,7 @@ export const VOICE = {
   maxTurnSeconds: 180,
   autoSendSeconds: 3, // time to tap "Edit" before a clear transcript is sent
   minLevel: 0.02, // floor for the speech detector (RMS); raised automatically in noisy rooms
+  maxLevel: 0.06, // the detector never needs louder than this, even if the room check heard speech or an echo
 };
 
 export type AnswerMode = 'voice' | 'typing';
@@ -95,7 +96,8 @@ export function useListener() {
 
     const samples = new Float32Array(analyser.fftSize);
     const started = performance.now();
-    let noiseFloor = 0;
+    let noiseSum = 0;
+    let noiseFrames = 0;
     let heardSpeech = false;
     let lastSpeech = started;
     setState('listening');
@@ -120,8 +122,12 @@ export function useListener() {
         for (const v of samples) sum += v * v;
         const rms = Math.sqrt(sum / samples.length);
         const now = performance.now();
-        if (now - started < 600) noiseFloor = Math.max(noiseFloor, rms); // calibrate to the room first
-        const threshold = Math.max(VOICE.minLevel, noiseFloor * 2.5);
+        if (now - started < 600) { // calibrate to the room first (average, so speaking straight away cannot set the bar too high)
+          noiseSum += rms;
+          noiseFrames++;
+        }
+        const noiseFloor = noiseFrames ? noiseSum / noiseFrames : 0;
+        const threshold = Math.min(VOICE.maxLevel, Math.max(VOICE.minLevel, noiseFloor * 2.5));
         setLevel(Math.min(1, rms / (threshold * 4)));
         setSeconds(Math.floor((now - started) / 1000));
         if (rms > threshold) {
@@ -141,7 +147,9 @@ export function useListener() {
     stream.getTracks().forEach((t) => t.stop()); // microphone off as soon as the turn ends
     void ctx.close();
     setLevel(0);
-    if (outcome !== 'done' || !heardSpeech) {
+    // "I'm done" always sends what was recorded: the candidate knows they spoke even if the detector missed it.
+    const recordedMs = performance.now() - started;
+    if (outcome === 'cancel' || outcome === 'silent' || (!heardSpeech && recordedMs < 1000)) {
       setState('idle');
       return null;
     }

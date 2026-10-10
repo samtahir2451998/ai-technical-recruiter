@@ -220,18 +220,23 @@ public sealed class TypedInterviewTests(PostgresFixture postgres)
     }
 
     [Fact]
-    public async Task Unacceptable_AI_output_is_recorded_as_not_assessed_and_the_interview_moves_on()
+    public async Task Unacceptable_AI_output_falls_back_to_standard_questions_and_the_conversation_continues()
     {
         using var s = await StartAsync();
         using var candidate = await CandidateAsync(s);
         s.Ai.Failures["interview.conversation"] = AiOutcome.InvalidOutput;
         var view = await PostAsync(candidate, "/start");
         view = await AnswerAsync(candidate, view.CurrentItemId!.Value, "I built the payments API.");
+        for (var turn = 1; turn <= InterviewContent.ConversationTurns; turn++)
+        {
+            view = await WaitForAsync(candidate, v => v.Items.Count(i => i.Kind == "Conversation" && i.Status == "Open") == 1);
+            var open = Assert.Single(view.Items, i => i.Kind == "Conversation" && i.Status == "Open");
+            Assert.Equal(InterviewContent.ConversationFallback(turn), open.Question); // a standard question, not a guess
+            Assert.Null(open.About); // no made-up quote of the candidate
+            view = await AnswerAsync(candidate, open.Id, "An answer.");
+        }
         view = await WaitForAsync(candidate, v => v.State == "Stage2");
-
-        var skipped = Assert.Single(view.Items, i => i.Kind == "Conversation"); // the conversation stops; no more agent turns
-        Assert.Equal("NotAssessed", skipped.Status);
-        Assert.Null(skipped.Question); // nothing guessed or shown
+        Assert.Equal(InterviewContent.ConversationTurns, view.Items.Count(i => i.Kind == "Conversation" && i.Status == "Answered"));
     }
 
     [Fact]

@@ -23,7 +23,9 @@ function formatTime(total: number) {
 /** Visible countdown for the timed stage; the server is the source of truth (it closes the stage itself). */
 function StageTimer({ secondsLeft, paused }: { secondsLeft: number; paused: boolean }) {
   const [left, setLeft] = useState(secondsLeft);
-  useEffect(() => setLeft(secondsLeft), [secondsLeft]);
+  useEffect(() => {
+    setLeft(secondsLeft);
+  }, [secondsLeft]);
   useEffect(() => {
     if (paused) return;
     const id = window.setInterval(() => setLeft((s) => Math.max(0, s - 1)), 1000);
@@ -378,7 +380,9 @@ function Answer({ item, mode, onAssessment, onError }: {
 }) {
   const [busy, setBusy] = useState(false);
   const [typing, setTyping] = useState<{ text?: string } | null>(null);
-  useEffect(() => setTyping(null), [item.id]);
+  useEffect(() => {
+    setTyping(null);
+  }, [item.id]);
   const url = `/api/v1/candidate/assessment/items/${item.id}`;
 
   const act = useCallback(async (path: string, body?: unknown) => {
@@ -434,7 +438,9 @@ export function Assessment() {
     return () => document.removeEventListener('visibilitychange', onVisibility);
   }, [assessment?.started, assessment?.state, assessment?.currentItemId]);
 
-  useEffect(() => bottom.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), [assessment?.currentItemId, assessment?.items.length]);
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [assessment?.currentItemId, assessment?.items.length]);
 
   async function run(fn: () => Promise<AssessmentState>) {
     setBusy(true);

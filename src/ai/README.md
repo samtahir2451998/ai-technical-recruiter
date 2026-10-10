@@ -57,3 +57,9 @@ Latest results: `docs/benchmarks/P03-09_LOCAL_BENCHMARK_2026-10-10.md`.
 `pip install --only-binary=:all: -r requirements-speech.txt`, then download the pinned model once into `models/` (git-ignored):
 `python -c "from huggingface_hub import snapshot_download; snapshot_download('dropbox-dash/faster-whisper-large-v3-turbo', revision='0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf', local_dir='models/whisper-large-v3-turbo')"`.
 Settings: `AITR_AI_STT_MODEL_DIR` (default `models/whisper-large-v3-turbo`, empty = off), `AITR_AI_STT_DEVICE` (`auto`|`cuda`|`cpu`).
+GPU on Windows: speech needs the CUDA 12 cuBLAS libraries. Either install `nvidia-cublas-cu12` (~550 MB), or point
+`AITR_AI_CUDA_DLL_DIR` at an existing CUDA 12 runtime folder, e.g. the one Ollama ships
+(`%LOCALAPPDATA%\Programs\Ollama\lib\ollama\cuda_v12`) — development only. Measured on the owner laptop (6 GB GPU, Qwen
+loaded at the same time, 4.9 GB used in total): a 13.4 s answer → text in ~1.0 s (CPU: 33–40 s).
+Each request may carry `X-AITR-STT-Hint` (percent-encoded role + question): with a fixed tech vocabulary it helps
+Whisper spell technical words ("async", not "asin"). It is never logged.

@@ -296,7 +296,7 @@ internal static class AssessmentEndpoints
         {
             return TypedResults.NotFound();
         }
-        var problem = CheckCurrent(loaded, itemId, clock.GetUtcNow(), allowGenerating: false, out _);
+        var problem = CheckCurrent(loaded, itemId, clock.GetUtcNow(), allowGenerating: false, out var item);
         if (problem is not null)
         {
             return problem; // only the open question can be answered by voice
@@ -313,7 +313,8 @@ internal static class AssessmentEndpoints
                 return TypedResults.Problem("The recording is too long. Keep spoken answers under 5 minutes.", statusCode: StatusCodes.Status413PayloadTooLarge);
             }
         }
-        var result = await ai.TranscribeAsync(buffer.ToArray(), contentType, language, http.HttpContext.RequestAborted);
+        var hint = $"Interview for {loaded.Session.RoleTitle}. Question: {item!.Question}";
+        var result = await ai.TranscribeAsync(buffer.ToArray(), contentType, language, hint, http.HttpContext.RequestAborted);
         return result.Outcome switch
         {
             Aitr.SharedKernel.Ai.SpeechOutcome.Ok when result.Text.Length > 0 =>

@@ -37,6 +37,19 @@ public static class InterviewContent
         new("S2-03", 2, "Write a SQL query that returns each customer's total order amount for the last 30 days, highest first. Which index would you add, and why?", WrittenAnswer: true),
     ];
 
+    /// <summary>
+    /// Stage 1 safety net: when the Interview Agent's own question fails its checks, the conversation continues with one of
+    /// these general questions instead of ending early. Nothing is guessed about the candidate; the failed attempt stays logged.
+    /// </summary>
+    public static readonly IReadOnlyList<string> ConversationFallbacks =
+    [
+        "Thanks. What was the hardest technical problem in that work, and how did you solve it?",
+        "Looking back, what is one decision you made there that you would make differently today, and why?",
+        "How did you check that your work was correct and ready for real users?",
+    ];
+
+    public static string ConversationFallback(int turn) => ConversationFallbacks[Math.Clamp(turn, 1, ConversationFallbacks.Count) - 1];
+
     public static string? TextOf(string? key) => Fixed.FirstOrDefault(q => q.Key == key)?.Text;
 
     public static bool IsWrittenAnswer(string? key) => Fixed.FirstOrDefault(q => q.Key == key)?.WrittenAnswer ?? false;

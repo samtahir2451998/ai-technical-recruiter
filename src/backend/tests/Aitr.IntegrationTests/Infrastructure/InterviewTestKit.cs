@@ -18,7 +18,7 @@ public sealed class FakeAiGateway : IAiGateway
 
     public ConcurrentQueue<(int Bytes, string ContentType)> Recordings { get; } = new();
 
-    public Task<SpeechResult> TranscribeAsync(byte[] audio, string contentType, string? language, CancellationToken cancellationToken = default)
+    public Task<SpeechResult> TranscribeAsync(byte[] audio, string contentType, string? language, string? hint = null, CancellationToken cancellationToken = default)
     {
         Recordings.Enqueue((audio.Length, contentType));
         return Task.FromResult(SpeechReply);
