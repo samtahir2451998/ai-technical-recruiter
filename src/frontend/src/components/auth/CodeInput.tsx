@@ -1,8 +1,11 @@
 import { useRef, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { cn } from '../../lib/cn';
 
-/** Six one-digit boxes. Typing advances, Backspace goes back, pasting a 6-digit code fills all boxes. */
-export function CodeInput({ value, onChange, disabled }: { value: string; onChange: (v: string) => void; disabled?: boolean }) {
+/**
+ * Six one-digit boxes (design A2/A5). Typing advances, Backspace goes back, pasting a 6-digit code fills all boxes.
+ * The box in focus gets the aqua border and indigo ring from the design.
+ */
+export function CodeInput({ value, onChange, disabled, size = 'md' }: { value: string; onChange: (v: string) => void; disabled?: boolean; size?: 'md' | 'sm' }) {
   const refs = useRef<(HTMLInputElement | null)[]>([]);
   const digits = Array.from({ length: 6 }, (_, i) => value[i] ?? '');
 
@@ -26,7 +29,7 @@ export function CodeInput({ value, onChange, disabled }: { value: string; onChan
   };
 
   return (
-    <div className="flex gap-2" role="group" aria-label="6-digit code">
+    <div className={cn('grid grid-cols-6', size === 'sm' ? 'gap-1.5' : 'gap-2')} role="group" aria-label="6-digit code">
       {digits.map((d, i) => (
         <input
           key={i}
@@ -47,8 +50,10 @@ export function CodeInput({ value, onChange, disabled }: { value: string; onChan
             if (v && i < 5) refs.current[i + 1]?.focus();
           }}
           className={cn(
-            'h-14 w-12 rounded-xl border border-line bg-surface text-center font-mono text-2xl font-semibold shadow-sm transition',
-            'focus:border-aqua focus:shadow-[0_0_0_4px_rgb(6_182_212/0.18)] focus:outline-none',
+            'w-full min-w-0 rounded-md border border-slate-300 bg-surface text-center font-display font-bold text-ink transition',
+            size === 'sm' ? 'h-[46px] text-xl' : 'h-[52px] text-[22px]',
+            'focus:border-2 focus:border-aqua focus:shadow-[0_0_0_3px_rgb(6_182_212/0.25)] focus:outline-2 focus:outline-offset-2 focus:outline-primary',
+            'disabled:cursor-not-allowed disabled:bg-page',
             d && 'animate-[pop_250ms_ease-out]',
           )}
         />
