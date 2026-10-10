@@ -13,6 +13,7 @@ builder.Services.AddExceptionHandler<TenantIsolationExceptionHandler>();
 builder.Services.AddAitrPersistence(builder.Configuration);
 builder.Services.AddAitrHealthAndConfig(builder.Configuration);
 builder.Services.AddAitrSecurity(builder.Configuration, builder.Environment);
+builder.Services.AddHostedService<Aitr.Api.Maintenance.CodeCleanupService>();
 
 var app = builder.Build();
 
