@@ -129,18 +129,21 @@ public sealed class TypedInterviewTests(PostgresFixture postgres)
 
         // Stage 3: two follow-ups about the candidate's own answers, numbered L1, L2… for exact citations.
         Assert.Equal("Stage3", view.State);
+        var questionsAskedAbout = new List<string>();
         for (var i = 0; i < 2; i++)
         {
             view = await WaitForAsync(candidate, v => v.CurrentItemId is { } id && v.Items.Single(x => x.Id == id).Status == "Open");
             Assert.Equal("CodeFollowUp", view.Current.Kind);
             Assert.True(view.Current.ByAgent);
+            questionsAskedAbout.Add(view.Current.About!);
             view = await AnswerAsync(candidate, view.CurrentItemId!.Value, "Because it keeps the method simple and clear.");
         }
         Assert.Equal("Completed", view.State);
 
         var followUps = s.Ai.Calls.Where(c => c.PromptId == "interview.follow_up").Select(c => c.Variables["code"]).ToList();
         Assert.Equal(2, followUps.Count);
-        Assert.StartsWith("L1 int SecondLargest", followUps[0]); // the pasted answer was asked about first
+        Assert.Contains(followUps, code => code.StartsWith("L1 int SecondLargest", StringComparison.Ordinal)); // numbered lines
+        Assert.StartsWith("Your answer to: Write a C# method", questionsAskedAbout[0], StringComparison.Ordinal); // pasted answer asked first
 
         await using var db = PostgresFixture.CreateContext(s.Cs, s.Tenant);
         Assert.Single(await db.Set<CandidateClaim>().ToListAsync(), c => c.Status == "Unverified");

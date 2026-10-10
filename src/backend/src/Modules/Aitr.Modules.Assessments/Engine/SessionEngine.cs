@@ -88,8 +88,7 @@ internal static class SessionEngine
                         .OrderByDescending(i => largePasteItems.Contains(i.Id)) // own-code check where a large paste happened
                         .ThenByDescending(i => i.Answer!.Length)
                         .Take(InterviewContent.MaxCodeFollowUps)
-                        .OrderBy(i => i.Ordinal)
-                        .ToList();
+                        .ToList(); // keep this order: a large-paste answer is asked about first
                     var ordinal = 100;
                     foreach (var source in sources)
                     {
