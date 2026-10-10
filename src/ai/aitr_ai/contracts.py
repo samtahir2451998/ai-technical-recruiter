@@ -8,7 +8,11 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
+from datetime import datetime
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from .schema import check_schema
 
 MAX_MESSAGES = 40
 MAX_MESSAGE_CHARS = 16_000
@@ -50,6 +54,7 @@ class GenerateStructuredRequest(_Strict):
             raise ValueError("json_schema must describe an object (type: object)")
         if len(str(schema)) > MAX_SCHEMA_CHARS:
             raise ValueError(f"json_schema is larger than {MAX_SCHEMA_CHARS} characters")
+        check_schema(schema)  # only the subset the validator fully enforces
         return schema
 
 
@@ -67,10 +72,39 @@ class Usage(_Strict):
     latency_ms: int
 
 
-class GenerateStructuredResponse(_Strict):
+class AdapterAnswer(_Strict):
+    """One raw attempt from an adapter, before validation."""
+
     output: dict[str, Any]
     model: ModelRef
     usage: Usage
+
+
+Outcome = Literal["ok", "invalid_output", "unavailable"]
+
+
+class InvocationRecord(_Strict):
+    """P03-07 provenance: what produced an AI output. Metadata only — no prompt or output text, ever."""
+
+    invocation_id: str
+    created_at: datetime
+    task: str
+    prompt_id: str | None = None
+    prompt_version: int | None = None
+    prompt_hash: str | None = None
+    #: SHA-256 of the exact messages + schema sent, so the input can be proven later without storing it.
+    input_hash: str
+    model: ModelRef | None = None
+    attempts: int
+    outcome: Outcome
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+    latency_ms: int
+
+
+class GenerateStructuredResponse(_Strict):
+    output: dict[str, Any]
+    invocation: InvocationRecord
 
 
 class HealthResponse(_Strict):

@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from ..contracts import GenerateStructuredRequest, GenerateStructuredResponse, HealthResponse, ModelInfo
+from ..contracts import GenerateStructuredRequest, AdapterAnswer, HealthResponse, ModelInfo
 
 
 class InferenceAdapter(Protocol):
     name: str
 
-    async def generate_structured(self, request: GenerateStructuredRequest) -> GenerateStructuredResponse: ...
+    async def generate_structured(self, request: GenerateStructuredRequest) -> AdapterAnswer: ...
 
     async def health(self) -> HealthResponse: ...
 

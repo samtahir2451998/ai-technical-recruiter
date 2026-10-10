@@ -16,7 +16,21 @@ Needs Ollama running locally with `qwen3.5:4b` (Apache-2.0). Set `AITR_AI_ADAPTE
 |---|---|---|
 | GET | `/health` | Service and model reachability |
 | GET | `/v1/model` | Model name, digest, licence, context size (provenance) |
-| POST | `/v1/generate-structured` | Messages + JSON Schema → JSON object, model ref, token usage, latency |
+| POST | `/v1/generate-structured` | Messages + JSON Schema → validated JSON object + invocation record |
+| GET | `/v1/prompts` | Registered prompt versions with their hashes |
+| POST | `/v1/run-prompt` | Run a registered prompt version with variables → validated JSON + invocation record |
+
+Every answer is checked against its schema (supported keywords only: type, properties, required, additionalProperties,
+enum, const, min/maxLength, minimum/maximum, items, min/maxItems). Invalid answers get up to 2 corrections listing the exact
+problems; then the call fails with outcome `invalid_output` (caller marks NOT_ASSESSED / human review). Outages are not retried.
+
+Each call returns an **invocation record**: id, time, task, prompt id/version/hash, SHA-256 of the input, model + digest,
+attempts, outcome, tokens, latency — never the text. Set `AITR_AI_INVOCATION_LOG=logs/invocations.jsonl` to keep a local copy.
+
+## Prompts
+One JSON file per version in `prompts/` (`<id>.v<version>.json`). `prompts/LOCK.json` holds each version's SHA-256; the
+service will not start if a locked version was edited. To change a prompt, add a new version file and run
+`python -m aitr_ai.prompts lock` (adds new entries only).
 
 Limits: 40 messages, 16,000 characters each, 48,000 in total; schema must be an object (≤ 8,000 characters); ≤ 2,048 output tokens.
 Errors: 401 wrong key, 422 bad request, 502 model gave unusable output, 503 model unreachable or too slow — never a guessed answer.

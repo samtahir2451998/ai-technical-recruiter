@@ -17,6 +17,8 @@ class Settings:
     timeout_s: float = 120.0
     #: Exposes /docs and /openapi.json. Development only.
     docs: bool = False
+    #: JSON-lines file for invocation metadata (P03-07). Never contains prompt or output text. Empty = log lines only.
+    invocation_log: str | None = None
 
     @staticmethod
     def from_env() -> "Settings":
@@ -31,4 +33,5 @@ class Settings:
             model_license=os.environ.get("AITR_AI_MODEL_LICENSE", "Apache-2.0") or None,
             timeout_s=float(os.environ.get("AITR_AI_TIMEOUT_S", "120")),
             docs=os.environ.get("AITR_AI_DOCS", "") == "1",
+            invocation_log=os.environ.get("AITR_AI_INVOCATION_LOG") or None,
         )
