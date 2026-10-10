@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useCandidate } from '../../auth/candidateSession';
 import { cn } from '../../lib/cn';
@@ -42,7 +43,7 @@ export function CandidateLayout() {
         </div>
       </header>
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-8 sm:px-8 lg:px-12 lg:py-12">
-        <Outlet />
+        <Suspense fallback={<p className="text-sm text-ink-muted" role="status">Loading…</p>}><Outlet /></Suspense>
       </main>
     </div>
   );

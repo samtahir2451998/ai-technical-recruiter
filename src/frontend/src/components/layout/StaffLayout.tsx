@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, Suspense } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router';
 import { LogOut } from 'lucide-react';
 import { useSessionState } from '../../auth/session';
@@ -188,7 +188,7 @@ export function StaffLayout({ base, groups, roleLabel }: StaffLayoutProps) {
           <UserMenu />
         </header>
         <main className="flex-1 px-8 py-7">
-          <Outlet />
+          <Suspense fallback={<p className="text-sm text-ink-muted" role="status">Loading…</p>}><Outlet /></Suspense>
         </main>
       </div>
     </div>

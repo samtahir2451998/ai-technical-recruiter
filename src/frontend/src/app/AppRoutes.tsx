@@ -1,54 +1,64 @@
+import { lazy, Suspense, type ComponentType } from 'react';
 import { Navigate, Route, Routes, useParams } from 'react-router';
 import { CandidateGate } from '../auth/candidateSession';
 import { RequirePortal } from '../auth/session';
 import { CandidateLayout } from '../components/layout/CandidateLayout';
 import { PublicLayout } from '../components/layout/PublicLayout';
 import { StaffLayout } from '../components/layout/StaffLayout';
-import { AdminSettings } from '../pages/admin/AdminSettings';
-import { AuditLog } from '../pages/admin/AuditLog';
-import { Billing } from '../pages/admin/Billing';
-import { Policies } from '../pages/admin/Policies';
-import { Team } from '../pages/admin/Team';
 import { EmailCodeAuth } from '../pages/auth/EmailCodeAuth';
-import { JoinRequested } from '../pages/auth/JoinRequested';
-import { CreateWorkspace, Welcome } from '../pages/auth/Onboarding';
-import { Assessment } from '../pages/candidate/Assessment';
-import { CandidateInvitations, CandidateOnboarding, CandidatePrivacy } from '../pages/candidate/CandidatePages';
-import { CandidateProfile } from '../pages/candidate/CandidateProfile';
-import { CandidateStatus } from '../pages/candidate/CandidateStatus';
 import { OpenInvitation } from '../pages/candidate/OpenInvitation';
-import { CodeReview } from '../pages/evaluator/CodeReview';
-import { EvaluatorHistory } from '../pages/evaluator/History';
-import { ReviewQueue } from '../pages/evaluator/ReviewQueue';
-import { GuestReview } from '../pages/guest/GuestReview';
 import { Landing } from '../pages/Landing';
-import { PlatformAuditExports } from '../pages/platform/AuditExports';
-import { PlatformCompanies } from '../pages/platform/Companies';
-import { PlatformIncidents } from '../pages/platform/Incidents';
-import { PlatformModels } from '../pages/platform/Models';
-import { PlatformSecurity } from '../pages/platform/Security';
-import { PlatformStatus } from '../pages/platform/StatusPage';
-import { ForCandidates } from '../pages/public/ForCandidates';
-import { HowAiWorks } from '../pages/public/HowAiWorks';
-import { Legal } from '../pages/public/Legal';
-import { RequestPilot } from '../pages/public/RequestPilot';
-import { SecurityPage } from '../pages/public/SecurityPage';
-import { Adjudication } from '../pages/recruiter/Adjudication';
-import { Candidates } from '../pages/recruiter/Candidates';
-import { DecisionBrief } from '../pages/recruiter/DecisionBrief';
-import { DecisionBriefs } from '../pages/recruiter/DecisionBriefs';
-import { EvidenceTrail } from '../pages/recruiter/EvidenceTrail';
-import { FlowBoard } from '../pages/recruiter/FlowBoard';
-import { InviteCandidates } from '../pages/recruiter/InviteCandidates';
-import { JobBlueprint } from '../pages/recruiter/JobBlueprint';
-import { Jobs } from '../pages/recruiter/Jobs';
-import { RecruiterOverview } from '../pages/recruiter/Overview';
-import { RecruiterSettings } from '../pages/recruiter/RecruiterSettings';
-import { Reviews } from '../pages/recruiter/Reviews';
-import { Sessions } from '../pages/recruiter/Sessions';
-import { SignalHealth } from '../pages/recruiter/SignalHealth';
 import { Denied, LinkExpired, NotFound, PortalPlaceholder } from '../pages/Simple';
 import { portalLabel, staffNav, type PortalId } from './portals';
+
+/** Each area is loaded only when it is opened (keeps the first download small). */
+function page<M>(load: () => Promise<M>, name: keyof M) {
+  return lazy(() => load().then((m) => ({ default: m[name] as ComponentType })));
+}
+
+const AdminSettings = page(() => import('../pages/admin/AdminSettings'), 'AdminSettings');
+const AuditLog = page(() => import('../pages/admin/AuditLog'), 'AuditLog');
+const Billing = page(() => import('../pages/admin/Billing'), 'Billing');
+const Policies = page(() => import('../pages/admin/Policies'), 'Policies');
+const Team = page(() => import('../pages/admin/Team'), 'Team');
+const JoinRequested = page(() => import('../pages/auth/JoinRequested'), 'JoinRequested');
+const CreateWorkspace = page(() => import('../pages/auth/Onboarding'), 'CreateWorkspace');
+const Welcome = page(() => import('../pages/auth/Onboarding'), 'Welcome');
+const Assessment = page(() => import('../pages/candidate/Assessment'), 'Assessment');
+const CandidateInvitations = page(() => import('../pages/candidate/CandidatePages'), 'CandidateInvitations');
+const CandidateOnboarding = page(() => import('../pages/candidate/CandidatePages'), 'CandidateOnboarding');
+const CandidatePrivacy = page(() => import('../pages/candidate/CandidatePages'), 'CandidatePrivacy');
+const CandidateProfile = page(() => import('../pages/candidate/CandidateProfile'), 'CandidateProfile');
+const CandidateStatus = page(() => import('../pages/candidate/CandidateStatus'), 'CandidateStatus');
+const CodeReview = page(() => import('../pages/evaluator/CodeReview'), 'CodeReview');
+const EvaluatorHistory = page(() => import('../pages/evaluator/History'), 'EvaluatorHistory');
+const ReviewQueue = page(() => import('../pages/evaluator/ReviewQueue'), 'ReviewQueue');
+const GuestReview = page(() => import('../pages/guest/GuestReview'), 'GuestReview');
+const PlatformAuditExports = page(() => import('../pages/platform/AuditExports'), 'PlatformAuditExports');
+const PlatformCompanies = page(() => import('../pages/platform/Companies'), 'PlatformCompanies');
+const PlatformIncidents = page(() => import('../pages/platform/Incidents'), 'PlatformIncidents');
+const PlatformModels = page(() => import('../pages/platform/Models'), 'PlatformModels');
+const PlatformSecurity = page(() => import('../pages/platform/Security'), 'PlatformSecurity');
+const PlatformStatus = page(() => import('../pages/platform/StatusPage'), 'PlatformStatus');
+const ForCandidates = page(() => import('../pages/public/ForCandidates'), 'ForCandidates');
+const HowAiWorks = page(() => import('../pages/public/HowAiWorks'), 'HowAiWorks');
+const Legal = page(() => import('../pages/public/Legal'), 'Legal');
+const RequestPilot = page(() => import('../pages/public/RequestPilot'), 'RequestPilot');
+const SecurityPage = page(() => import('../pages/public/SecurityPage'), 'SecurityPage');
+const Adjudication = page(() => import('../pages/recruiter/Adjudication'), 'Adjudication');
+const Candidates = page(() => import('../pages/recruiter/Candidates'), 'Candidates');
+const DecisionBrief = page(() => import('../pages/recruiter/DecisionBrief'), 'DecisionBrief');
+const DecisionBriefs = page(() => import('../pages/recruiter/DecisionBriefs'), 'DecisionBriefs');
+const EvidenceTrail = page(() => import('../pages/recruiter/EvidenceTrail'), 'EvidenceTrail');
+const FlowBoard = page(() => import('../pages/recruiter/FlowBoard'), 'FlowBoard');
+const InviteCandidates = page(() => import('../pages/recruiter/InviteCandidates'), 'InviteCandidates');
+const JobBlueprint = page(() => import('../pages/recruiter/JobBlueprint'), 'JobBlueprint');
+const Jobs = page(() => import('../pages/recruiter/Jobs'), 'Jobs');
+const RecruiterOverview = page(() => import('../pages/recruiter/Overview'), 'RecruiterOverview');
+const RecruiterSettings = page(() => import('../pages/recruiter/RecruiterSettings'), 'RecruiterSettings');
+const Reviews = page(() => import('../pages/recruiter/Reviews'), 'Reviews');
+const Sessions = page(() => import('../pages/recruiter/Sessions'), 'Sessions');
+const SignalHealth = page(() => import('../pages/recruiter/SignalHealth'), 'SignalHealth');
 
 type StaffPortal = Exclude<PortalId, 'candidate' | 'platform'>;
 
@@ -90,6 +100,7 @@ function TenantPortal({ portal }: { portal: StaffPortal }) {
 
 export function AppRoutes() {
   return (
+    <Suspense fallback={<p className="p-8 text-sm text-ink-muted" role="status">Loading…</p>}>
     <Routes>
       <Route element={<PublicLayout />}>
         <Route index element={<Landing />} />
@@ -180,5 +191,6 @@ export function AppRoutes() {
         <Route path=":page" element={<PageFromParam portal="platform" />} />
       </Route>
     </Routes>
+    </Suspense>
   );
 }
