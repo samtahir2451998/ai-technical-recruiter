@@ -224,6 +224,9 @@ export function Landing() {
               })}
             </Reveal>
           </div>
+          <div className="mt-10">
+            <ArrowLink to="/how-our-ai-works">What each agent does, and what it never does</ArrowLink>
+          </div>
         </div>
       </section>
 
@@ -245,7 +248,7 @@ export function Landing() {
       </section>
 
       {/* For candidates */}
-      <section aria-labelledby="cand-h" className="bg-surface py-14 lg:py-[88px]">
+      <section id="for-candidates" aria-labelledby="cand-h" className="scroll-mt-20 bg-surface py-14 lg:py-[88px]">
         <div className={cn(container, 'grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-16')}>
           <Reveal className="flex flex-col gap-4">
             <Eyebrow>For candidates</Eyebrow>
@@ -334,7 +337,7 @@ export function Landing() {
       </section>
 
       {/* Security and privacy */}
-      <section aria-labelledby="sec-h" className="bg-surface py-14 lg:py-[88px]">
+      <section id="security" aria-labelledby="sec-h" className="scroll-mt-20 bg-surface py-14 lg:py-[88px]">
         <div className={cn(container, 'grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-16')}>
           <Reveal className="flex flex-col gap-4">
             <Eyebrow>Security and privacy</Eyebrow>

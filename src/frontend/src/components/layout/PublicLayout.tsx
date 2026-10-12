@@ -6,10 +6,11 @@ import { cn } from '../../lib/cn';
 /** Public website shell, built from the SiteHeader and SiteFooter designs. */
 
 const links = [
-  { label: 'How it works', to: '/how-our-ai-works' },
-  { label: 'For candidates', to: '/for-candidates' },
+  // All four glide to their section of the home page; each section links on to its full page.
+  { label: 'How it works', to: '/#how-it-works' },
+  { label: 'For candidates', to: '/#for-candidates' },
   { label: 'Pricing', to: '/#pricing' },
-  { label: 'Security', to: '/security' },
+  { label: 'Security', to: '/#security' },
 ];
 
 const footerCols: { title: string; draft?: boolean; items: [string, string][] }[] = [
@@ -110,6 +111,10 @@ export function PublicLayout() {
                 <Link
                   key={l.label}
                   to={l.to}
+                  // Same link again (hash unchanged): the router does nothing, so glide back to the section ourselves.
+                  onClick={() => {
+                    if (on) document.getElementById(l.to.split('#')[1] ?? '')?.scrollIntoView({ block: 'start' });
+                  }}
                   aria-current={on ? 'page' : undefined}
                   className={cn(
                     'whitespace-nowrap rounded-lg px-3 py-2 text-[15px] transition-colors hover:bg-indigo-50 hover:text-indigo-800',
