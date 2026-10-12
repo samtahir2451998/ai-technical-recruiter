@@ -1,4 +1,34 @@
-# Session handoff — 2026-10-10
+# Session handoff — updated 2026-10-12 (read the "CURRENT" section first; older notes below are history)
+
+Start a new Claude Code session in this folder and say: **"Continue from docs/SESSION_HANDOFF.md"**.
+
+## CURRENT (2026-10-12): Phases 0–4 done, all designed screens built → next is Phase 5
+| Area | Status |
+|---|---|
+| Phases 0–4 | ✅ All tickets closed (48). Phase 4 voice polish merged in PR #149 (GPU speech ~1 s, tech-word hints, `interview.conversation` v2, Stage 1 fallback questions, speech warm-up, failure categories in invocation log). |
+| UI design-match pass | ✅ Every Claude Design screen built (V3A A1–A12, V3B B1–B11, V3C C1–C6, Version 2 steps 1–9 + auto-pause, landing + 6 public pages). Real data where APIs exist; other screens show labelled sample data (`src/frontend/src/demo/*`, PageHeader `sample="Phase N"`) until their phase. Live interview never shows sample data. Dev-only previews: `/preview/interview` (full A6/A7 + Stage 2 arena + auto-pause), `/preview/platform/*`. Portals load on demand (first JS 329 KB). Branch `ui-design-match` → PR (see git log). |
+| Phase 5 | ⏭ NEXT — 11 open tickets (P05-01..11): scenario catalog, Monaco workspace, **hardened sandbox worker (P05-03 security contract first)**, isolated .NET build/test runner, disposable PostgreSQL DB for SQL tasks (D24), scenarios, artifact hashing, abuse/limit negative tests, expert review. |
+| Open issues | 61 (P5 11, P6 10, P7 13, P8 10, P9 7, P10 6, P11 4) |
+
+### Before coding Phase 5 (binding)
+- Sandbox needs **owner approval before installing anything** (Docker / gVisor-like isolation / microVM). First produce a short plan: options, licences (verify, don't assume), isolation design (no network, no Docker socket in the app, non-root, read-only root FS, CPU/memory/pids/time limits, ephemeral storage, output limits), escalation for isolation review (CLAUDE.md rule 5, ADR-0005, THREAT_MODEL TB6).
+- Stage 2 arena design = `/preview/interview` tab "Stage 2 arena" (Version 2 Step 5). Keep matching designs (memory: keep designs in sync).
+
+### Running the app locally (servers stop when a Claude session ends)
+- Web: `cd src/frontend && npx vite --port 5173 --strictPort`
+- API: `cd src/backend && dotnet run --project src/Aitr.Api --launch-profile https` (https://localhost:7160)
+- AI: `cd src/ai && AITR_AI_CUDA_DLL_DIR="%LOCALAPPDATA%\Programs\Ollama\lib\ollama\cuda_v12" AITR_AI_KEY=$(cat "$TEMP/aitr-ai-key.txt") AITR_AI_INVOCATION_LOG=logs/invocations.jsonl .venv/Scripts/uvicorn aitr_ai.app:app --factory --host 127.0.0.1 --port 8100` (Ollama must be running; qwen3.5:4b)
+- Test accounts: owner `owner.tour@northwind.test` (workspace Northwind Tour `b5cd5d5c-1168-4864-a8a2-16389e5e8bf8`); dev email goes to files in `/tmp/aitr-mail/` (no real email sent). Candidate invites: create via API as the owner (see transcript pattern) — open in Incognito.
+- Chrome: use only browsers the owner confirmed as this laptop (memory). Background tabs don't animate smooth scrolling.
+
+### Open owner questions
+1. Sign-in "Remember this device for 30 days" ticked by default (as designed) — keep or untick?
+2. Public site sentences to confirm before launch: "encrypted in transit and at rest"; "staff access needs a second approver"; "we reply within 5 working days"; "we acknowledge security reports within 2 working days".
+3. Recruiter "Resend invitation" now always issues a 14-day link (link-length choice only on the invite page) — OK?
+
+---
+
+## Earlier notes (history)
 
 Start a new Claude Code session in this folder and say: **"Continue from docs/SESSION_HANDOFF.md"**.
 
