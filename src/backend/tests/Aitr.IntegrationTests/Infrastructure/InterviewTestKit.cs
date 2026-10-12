@@ -70,7 +70,8 @@ public sealed class MovableClock : TimeProvider
     public void Advance(TimeSpan by) => _offset += by;
 }
 
-public sealed record AssessmentItemDto(Guid Id, int Stage, string Kind, string Status, string? Question, string? About, bool ByAgent, string? Answer, string? Draft, string? Note);
+public sealed record AssessmentItemDto(Guid Id, int Stage, string Kind, string Status, string? Question, string? About, bool ByAgent, string? Answer, string? Draft, string? Note,
+    string? Scenario = null);
 
 public sealed record AssessmentDto(bool Started, bool CanStart, string? CannotStartReason, string State, int Stage, bool SystemPaused, int? SecondsLeft,
     Guid? CurrentItemId, List<AssessmentItemDto> Items, string? CandidateName = null, string? CompanyName = null)

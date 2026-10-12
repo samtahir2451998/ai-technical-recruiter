@@ -65,7 +65,8 @@ do
     }
     catch (HttpRequestException ex)
     {
-        Log("API not reachable: " + ex.StatusCode);
+        // The reason (e.g. certificate not trusted, connection refused, 401 wrong token) — never candidate data.
+        Log($"API not reachable ({(ex.StatusCode is { } code ? (int)code + " " + code : "no response")}): {ex.InnerException?.Message ?? ex.Message}");
         job = null;
     }
     catch (OperationCanceledException)

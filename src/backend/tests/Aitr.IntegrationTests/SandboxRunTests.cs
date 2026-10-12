@@ -159,7 +159,8 @@ public sealed class SandboxRunTests(PostgresFixture postgres) : IDisposable
         using var none = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
         Assert.Equal(HttpStatusCode.Unauthorized, (await none.PostAsync("/internal/sandbox/v1/claim", null)).StatusCode);
 
-        using var unconfigured = new DatabaseApiFactory(cs);
+        // No token configured (also overrides a developer's user secrets) → the worker endpoints do not exist.
+        using var unconfigured = new DatabaseApiFactory(cs) { TestServices = s => s.PostConfigure<SandboxOptions>(o => o.WorkerTokenSha256 = string.Empty) };
         using var any = Worker(unconfigured);
         Assert.Equal(HttpStatusCode.NotFound, (await any.PostAsync("/internal/sandbox/v1/claim", null)).StatusCode);
     }

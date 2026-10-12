@@ -1,0 +1,61 @@
+{
+  "id": "sql-weekly-report",
+  "version": 1,
+  "kind": "sql-postgres",
+  "published": true,
+  "title": "Speed up the weekly sales report",
+  "summary": "A report query gives the right answer but reads the whole orders table. Make it fast without changing the result.",
+  "instructions": [
+    "The weekly report lists the 10 customers who spent the most from 24 June 2026 up to (not including) 1 July 2026, in UTC.",
+    "Today it reads all 300,000 orders every time it runs. Make it use an index instead, and keep the result exactly the same.",
+    "Edit answer.sql: you may create indexes on public.orders and must keep a view (or materialized view) named public.answer with the columns customer_id and total.",
+    "Do not change or delete the orders data. schema.sql shows the table.",
+    "Press Run tests: your SQL runs in a fresh PostgreSQL 18 database, then the report is checked for correctness and for a full-table read."
+  ],
+  "language": "sql",
+  "minutes": 10,
+  "image": "aitr-scenario/sql-weekly-report:1",
+  "dbImage": "aitr-scenario/sql-weekly-report:1",
+  "editablePaths": [
+    "answer.sql"
+  ],
+  "candidateFiles": [
+    {
+      "path": "answer.sql",
+      "source": "scenario/answer.sql",
+      "editable": true
+    },
+    {
+      "path": "schema.sql",
+      "source": "candidate/schema.sql",
+      "editable": false
+    }
+  ],
+  "build": null,
+  "test": [
+    "sh",
+    "/scenario/run-tests.sh"
+  ],
+  "resultsFile": "/work/.results/results.txt",
+  "resultsFormat": "aitr-lines",
+  "expectedTests": [
+    "answer_runs",
+    "answer_is_a_view",
+    "report_is_correct",
+    "orders_data_unchanged",
+    "report_avoids_full_table_scan"
+  ],
+  "testDescriptions": {
+    "answer_runs": "Your SQL runs without errors",
+    "answer_is_a_view": "public.answer is a view or materialized view",
+    "report_is_correct": "The report returns the right 10 customers and totals",
+    "orders_data_unchanged": "The orders data is unchanged",
+    "report_avoids_full_table_scan": "The report does not read the whole orders table"
+  },
+  "reference": [
+    {
+      "path": "answer.sql",
+      "source": "reference/answer.sql"
+    }
+  ]
+}

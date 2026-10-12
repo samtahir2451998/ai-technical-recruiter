@@ -30,13 +30,13 @@ public class SandboxAbuseTests
 
     private static readonly string Correct = Calculator("        return values.Sum();", "using System.Linq;\n");
 
-    private static async Task<(SandboxResult Result, string Output)> RunAsync(string scenario, string kind, IReadOnlyList<SandboxFile> files,
-        SandboxLimits? limits = null)
+    internal static async Task<(SandboxResult Result, string Output)> RunAsync(string scenario, string kind, IReadOnlyList<SandboxFile> files,
+        SandboxLimits? limits = null, int version = 1)
     {
         var docker = DockerCli.FromCommandLine(Environment.GetEnvironmentVariable("AITR_SANDBOX_DOCKER")!);
         var runtime = Environment.GetEnvironmentVariable("AITR_SANDBOX_RUNTIME") ?? "runsc";
         var runner = new SandboxRunner(docker, ScenarioCatalog.Load(ScenariosFolder()), new RunnerSettings(runtime));
-        var job = new SandboxJob(SandboxJob.Version1, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), scenario, 1, kind, files,
+        var job = new SandboxJob(SandboxJob.Version1, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), scenario, version, kind, files,
             SandboxHashing.SubmissionSha256(files), limits ?? SandboxLimits.Default);
         return await runner.RunAsync(job, CancellationToken.None);
     }
@@ -47,7 +47,7 @@ public class SandboxAbuseTests
     private static Task<(SandboxResult Result, string Output)> RunSqlAsync(string answer) =>
         RunAsync(SqlScenario, SandboxKinds.SqlPostgres, [new SandboxFile("answer.sql", answer)]);
 
-    private static string ScenariosFolder()
+    internal static string ScenariosFolder()
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {

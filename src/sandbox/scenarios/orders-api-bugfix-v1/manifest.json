@@ -1,0 +1,48 @@
+{
+  "id": "orders-api-bugfix",
+  "version": 1,
+  "kind": "dotnet-test",
+  "published": true,
+  "title": "Fix the Orders API",
+  "summary": "A small ASP.NET Core API has three bugs that customers reported. Find and fix them.",
+  "instructions": [
+    "Customers of this Orders API reported three problems:",
+    "1. The order list for one customer also shows other customers' orders.",
+    "2. Discounts are never applied to an order's total.",
+    "3. Asking for the total of an order that does not exist gives a server error instead of 404 Not Found.",
+    "Fix them in OrderService.cs. Program.cs and Models.cs are shown for reference and cannot be changed.",
+    "Press Run tests to build your code and check it. The tests call your running API over HTTP with new random data every run."
+  ],
+  "language": "csharp",
+  "minutes": 12,
+  "image": "aitr-scenario/orders-api-bugfix:1",
+  "dbImage": null,
+  "editablePaths": ["src/OrdersApi/OrderService.cs"],
+  "candidateFiles": [
+    { "path": "src/OrdersApi/OrderService.cs", "source": "app/src/OrdersApi/OrderService.cs", "editable": true },
+    { "path": "src/OrdersApi/Program.cs", "source": "app/src/OrdersApi/Program.cs", "editable": false },
+    { "path": "src/OrdersApi/Models.cs", "source": "app/src/OrdersApi/Models.cs", "editable": false }
+  ],
+  "build": ["dotnet", "build", "src/OrdersApi/OrdersApi.csproj", "--no-restore", "-c", "Release", "-o", "/work/out", "-nologo", "-v", "q", "-clp:NoSummary"],
+  "serve": ["sh", "-c", "exec dotnet /work/out/OrdersApi.dll --urls http://127.0.0.1:5080 > /work/server.log 2>&1"],
+  "serverLog": "/work/server.log",
+  "test": ["dotnet", "test", "/opt/blackbox/BlackBox.Tests.dll", "--logger", "trx;LogFileName=results.trx", "--results-directory", "/results/out"],
+  "testUser": "10002:10002",
+  "resultsFile": "/results/out/results.trx",
+  "resultsFormat": "trx",
+  "expectedTests": [
+    "BlackBox.OrdersApiTests.Total_without_discount_is_the_sum_of_the_lines",
+    "BlackBox.OrdersApiTests.Total_applies_the_percentage_discount",
+    "BlackBox.OrdersApiTests.Order_list_shows_only_that_customers_orders",
+    "BlackBox.OrdersApiTests.Missing_order_returns_404_not_a_server_error"
+  ],
+  "testDescriptions": {
+    "BlackBox.OrdersApiTests.Total_without_discount_is_the_sum_of_the_lines": "Total without a discount is the sum of the lines",
+    "BlackBox.OrdersApiTests.Total_applies_the_percentage_discount": "Total applies the percentage discount",
+    "BlackBox.OrdersApiTests.Order_list_shows_only_that_customers_orders": "Order list shows only that customer's orders",
+    "BlackBox.OrdersApiTests.Missing_order_returns_404_not_a_server_error": "A missing order returns 404, not a server error"
+  },
+  "reference": [
+    { "path": "src/OrdersApi/OrderService.cs", "source": "reference/src/OrdersApi/OrderService.cs" }
+  ]
+}

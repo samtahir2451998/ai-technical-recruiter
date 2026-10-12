@@ -42,6 +42,7 @@ export const api = {
   get: <T>(path: string) => request<T>('GET', path),
   post: <T = void>(path: string, body?: unknown) => request<T>('POST', path, body ?? {}),
   patch: <T = void>(path: string, body: unknown) => request<T>('PATCH', path, body),
+  put: <T = void>(path: string, body: unknown) => request<T>('PUT', path, body),
   del: <T = void>(path: string) => request<T>('DELETE', path),
 };
 
@@ -107,6 +108,8 @@ export interface AssessmentItem {
   note: string | null;
   /** Code or SQL: typed even in a voice interview. */
   writtenAnswer: boolean;
+  /** Sandbox coding task ("id@version") — answered in the coding screen, not as text. */
+  scenario: string | null;
 }
 
 export interface Assessment {
@@ -124,4 +127,44 @@ export interface Assessment {
   contentVersion: string;
   candidateName: string | null;
   companyName: string | null;
+}
+
+/** Phase 5 coding task (Stage 2). Results come only from the sandbox worker's signed run. */
+export interface CodingFile {
+  path: string;
+  content: string;
+  editable: boolean;
+}
+
+export interface CodingTest {
+  name: string;
+  description: string;
+  outcome: 'Passed' | 'Failed' | 'NotRun';
+}
+
+export interface CodingRun {
+  runId: string;
+  requestedAt: string;
+  final: boolean;
+  /** NotAssessed = the test system had a problem; never counted against the candidate. */
+  status: 'Queued' | 'Running' | 'Completed' | 'NotAssessed';
+  exitReason: string | null;
+  summary: string;
+  tests: CodingTest[];
+  output: string | null;
+}
+
+export interface CodingTask {
+  itemId: string;
+  scenario: string;
+  title: string;
+  summary: string;
+  instructions: string[];
+  language: 'csharp' | 'sql';
+  files: CodingFile[];
+  savedAt: string | null;
+  canEdit: boolean;
+  runsUsed: number;
+  maxRuns: number;
+  runs: CodingRun[];
 }

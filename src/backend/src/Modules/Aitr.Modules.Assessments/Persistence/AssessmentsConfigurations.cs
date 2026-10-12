@@ -87,3 +87,28 @@ internal sealed class ModelInvocationConfiguration : IEntityTypeConfiguration<Mo
         builder.HasOne<AssessmentSession>().WithMany().HasForeignKey(m => m.SessionId).OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+internal sealed class CodingWorkspaceConfiguration : IEntityTypeConfiguration<CodingWorkspace>
+{
+    public void Configure(EntityTypeBuilder<CodingWorkspace> builder)
+    {
+        builder.ToTable("coding_workspaces");
+        builder.HasKey(w => w.Id);
+        builder.HasIndex(w => w.ItemId).IsUnique();
+        builder.Property(w => w.FilesJson).HasColumnType("jsonb");
+        builder.HasOne<AssessmentSession>().WithMany().HasForeignKey(w => w.SessionId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<InterviewItem>().WithMany().HasForeignKey(w => w.ItemId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class CodingRunConfiguration : IEntityTypeConfiguration<CodingRun>
+{
+    public void Configure(EntityTypeBuilder<CodingRun> builder)
+    {
+        builder.ToTable("coding_runs");
+        builder.HasKey(r => r.Id);
+        builder.HasIndex(r => new { r.ItemId, r.RunId }).IsUnique(); // the same files twice reuse one sandbox run
+        builder.HasOne<AssessmentSession>().WithMany().HasForeignKey(r => r.SessionId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<InterviewItem>().WithMany().HasForeignKey(r => r.ItemId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
