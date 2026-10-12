@@ -6,6 +6,7 @@ Start a new Claude Code session in this folder and say: **"Continue from docs/SE
 - Phase 5 closed: PR #151 (sandbox engine) + PR #152 (scenarios, coding screen, review pack) merged; P05-11 signed off by the owner (Usama Tahir) in chat 2026-10-12 — independent expert review still **pending** (recommended before the first paying customer).
 - **Next session:** start Phase 6 (Agent Arena, Coding Agent in the Stage 2 right column). First read `docs/PHASES_90_DAYS.md` P06 and the Phase 6 prompts; plan in 2 PRs (owner preference: few PRs, save CI minutes).
 - **Owner to-dos (not blocking Phase 6):** create Oracle Cloud Always Free account (region Dubai or Mumbai) for the worker test on ARM64; decide sandbox output retention; optional outside expert review; update the Claude Design Stage 2 frame when Phase 6 lands.
+- Screens now live after a follow-up PR: Audit log (real entries, names, filters, CSV of loaded rows) and Join request page (real empty state). ~13 screens fully live; ~26 still sample until their phase.
 - **Browser rule:** only device `b20aff57-a796-41ef-a9df-bb215c85ef4b` (this laptop, confirmed 2026-10-12). Never `3694a96c…` (other laptop). Ask when unsure.
 
 ## Earlier (2026-10-12): Phases 0–4 done, all designed screens built
