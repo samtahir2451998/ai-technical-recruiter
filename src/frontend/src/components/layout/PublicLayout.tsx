@@ -65,7 +65,7 @@ function useScrollOnNavigate() {
       document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView?.({ block: 'start' });
     } else {
       try {
-        window.scrollTo({ top: 0 });
+        window.scrollTo({ top: 0, behavior: 'instant' }); // a new page starts at the top at once; only in-page links glide
       } catch {
         /* not available in some test environments */
       }
