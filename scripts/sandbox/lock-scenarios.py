@@ -1,9 +1,9 @@
 """P05-01: fingerprints of every scenario folder (src/sandbox/scenarios/*/).
 
 A published scenario version is immutable: change it by adding a new folder with a new version, never by editing the old one.
-`python -I scripts/sandbox/lock-scenarios.py --check` (run by the backend tests too) fails when a folder no longer matches its
+`python -I scripts/sandbox/lock-scenarios.py --check` (run in CI, "checks" job) fails when a folder no longer matches its
 entry in catalog.lock.json. `--write` adds entries for new folders only and refuses to change an existing entry.
-Line endings are normalised to LF before hashing, so Windows and Linux checkouts give the same fingerprint.
+Line endings are normalised to LF and files are ordered by their POSIX path, so Windows and Linux give the same fingerprint.
 """
 import hashlib
 import json
@@ -17,7 +17,9 @@ SKIP_DIRS = {"bin", "obj"}
 
 def fingerprint(folder: pathlib.Path) -> str:
     lines = []
-    for f in sorted(p for p in folder.rglob("*") if p.is_file() and not SKIP_DIRS.intersection(p.relative_to(folder).parts)):
+    files = [p for p in folder.rglob("*") if p.is_file() and not SKIP_DIRS.intersection(p.relative_to(folder).parts)]
+    # Sort by the POSIX path string (ordinal): Windows Path objects sort case-insensitively, Linux ones do not.
+    for f in sorted(files, key=lambda p: p.relative_to(folder).as_posix()):
         data = f.read_bytes().replace(b"\r\n", b"\n")
         lines.append(f"{f.relative_to(folder).as_posix()}\n{hashlib.sha256(data).hexdigest()}\n")
     return hashlib.sha256("".join(lines).encode()).hexdigest()

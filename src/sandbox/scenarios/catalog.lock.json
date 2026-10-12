@@ -1,7 +1,7 @@
 {
   "fixture-dotnet-sum@1": {
     "folder": "fixture-dotnet-sum",
-    "sha256": "e1a09c9446fd5c025157bf68b11b17fbeb17820b4705d2d1876a12accd41d67c"
+    "sha256": "cf697fd0727ac6fa30c1e46bd642d8d679a034924dc7956133a6d1f903024cfb"
   },
   "fixture-sql-sum@1": {
     "folder": "fixture-sql-sum",
@@ -9,18 +9,18 @@
   },
   "notes-access-fix@1": {
     "folder": "notes-access-fix-v1",
-    "sha256": "1d0f487cbb9255e9d2e1a9842f718bc2b78de613af35f37bdc915dc168886b86"
+    "sha256": "349fecf621df7872cefb155771cd9a6b9ef71e5f66d9543a452b72819f02df5c"
   },
   "orders-api-bugfix@1": {
     "folder": "orders-api-bugfix-v1",
-    "sha256": "4d333e8011e26d650caa3d818177bab254876aeb1b039fb2777f203939e9813c"
+    "sha256": "a8a390596d20c0a264677002c795ad3d1881c7e26d618decbe0910acdf95fef5"
   },
   "sql-weekly-report@1": {
     "folder": "sql-weekly-report-v1",
-    "sha256": "0692cf30abd4d6e66f6ecc0847cde83d11d0fdc9d06b241b1a0b65539c91ab9e"
+    "sha256": "e944d26ca63e879dd44639aa870e79eb890f40b5be349f7f764a7cb384cf399d"
   },
   "tickets-concurrency-fix@1": {
     "folder": "tickets-concurrency-fix-v1",
-    "sha256": "530823d1c0673e51160a66a9f5074c7cef97740a422c73f6b5d2d98e4c7bb851"
+    "sha256": "857a68e2c92ac8a1270736a65421acdad8a23b1fc0d0665e875514c06b32dda4"
   }
 }
