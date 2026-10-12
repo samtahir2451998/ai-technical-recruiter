@@ -6,6 +6,7 @@ using Aitr.Modules.Assessments;
 using Aitr.Modules.Audit;
 using Aitr.Modules.Candidates;
 using Aitr.Modules.Candidates.Access;
+using Aitr.Modules.Execution;
 using Aitr.Modules.IdentityTenant;
 using Aitr.SharedKernel.Messaging;
 using Aitr.SharedKernel.Security;
@@ -33,6 +34,7 @@ internal static class SecuritySetup
         services.AddAuditModule();
         services.AddCandidatesModule();
         services.AddAssessmentsModule();
+        services.AddExecutionModule();
 
         // Internal AI service (ADR-0004); Ai:Key from user secrets / environment. One shared GPU limit for the process.
         services.AddOptions<AiServiceOptions>().BindConfiguration(AiServiceOptions.Section);

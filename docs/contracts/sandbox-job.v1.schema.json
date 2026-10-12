@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aitr/sandbox-job.v1",
+  "title": "Sandbox job (API -> sandbox worker)",
+  "description": "See docs/SANDBOX_SECURITY_CONTRACT.md. The job names a scenario only; the worker takes the image from its own catalog. The worker refuses a job that does not validate.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "jobId",
+    "tenantId",
+    "assessmentId",
+    "itemId",
+    "scenarioId",
+    "scenarioVersion",
+    "kind",
+    "files",
+    "submissionSha256",
+    "limits"
+  ],
+  "properties": {
+    "contract": {
+      "const": "sandbox-job.v1"
+    },
+    "jobId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "assessmentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "itemId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "scenarioId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,62}$"
+    },
+    "scenarioVersion": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "kind": {
+      "enum": [
+        "dotnet-test",
+        "sql-postgres"
+      ]
+    },
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "content"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^(?!/)(?!(.*/)?[.][.](/|$))[A-Za-z0-9_./-]+$"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 131072
+          }
+        }
+      }
+    },
+    "submissionSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cpus",
+        "memoryMb",
+        "pids",
+        "buildSeconds",
+        "testSeconds",
+        "outputBytes"
+      ],
+      "properties": {
+        "cpus": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
+        "memoryMb": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 1024
+        },
+        "pids": {
+          "type": "integer",
+          "minimum": 16,
+          "maximum": 256
+        },
+        "buildSeconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+        },
+        "testSeconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+        },
+        "outputBytes": {
+          "type": "integer",
+          "minimum": 1024,
+          "maximum": 1048576
+        }
+      }
+    }
+  }
+}

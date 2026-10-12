@@ -1,0 +1,13 @@
+{
+  "id": "fixture-sql-sum",
+  "version": 1,
+  "kind": "sql-postgres",
+  "image": "aitr-scenario/fixture-sql-sum:1",
+  "dbImage": "aitr-scenario/fixture-sql-sum:1",
+  "editablePaths": ["answer.sql"],
+  "build": null,
+  "test": ["sh", "/scenario/run-tests.sh"],
+  "resultsFile": "/work/.results/results.txt",
+  "resultsFormat": "aitr-lines",
+  "expectedTests": ["answer_runs", "answer_is_a_view", "total_is_55"]
+}

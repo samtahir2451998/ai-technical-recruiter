@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/Aitr.Api/Aitr.Api.csproj" />
     <Project Path="src/Aitr.Infrastructure/Aitr.Infrastructure.csproj" />
+    <Project Path="src/Aitr.SandboxWorker/Aitr.SandboxWorker.csproj" />
     <Project Path="src/Aitr.SharedKernel/Aitr.SharedKernel.csproj" />
   </Folder>
   <Folder Name="/src/Modules/">
@@ -22,5 +23,6 @@
   <Folder Name="/tests/">
     <Project Path="tests/Aitr.ArchitectureTests/Aitr.ArchitectureTests.csproj" />
     <Project Path="tests/Aitr.IntegrationTests/Aitr.IntegrationTests.csproj" />
+    <Project Path="tests/Aitr.SandboxWorker.Tests/Aitr.SandboxWorker.Tests.csproj" />
   </Folder>
 </Solution>

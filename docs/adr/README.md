@@ -6,7 +6,7 @@
 | [ADR-0002](ADR-0002-react-spa-cloudflare.md) | React + TypeScript + Vite SPA on Cloudflare | Accepted (binding stack 2026-10-08) |
 | [ADR-0003](ADR-0003-postgresql.md) | PostgreSQL as application database | Accepted (owner decision 2026-10-09; supersedes SQL Server) |
 | [ADR-0004](ADR-0004-ai-inference.md) | Provider-neutral AI gateway; local Qwen during build | Accepted for development; production model Proposed |
-| [ADR-0005](ADR-0005-sandbox-isolation.md) | Isolated execution for candidate code | Proposed — requires isolation design review |
+| [ADR-0005](ADR-0005-sandbox-isolation.md) | Isolated execution for candidate code (gVisor sandbox worker) | Accepted for local build (owner 2026-10-12); isolation review before real candidates |
 | [ADR-0006](ADR-0006-evidence-scoring-human-verdict.md) | Evidence-first scoring, AI AI suggestion, human final verdict | Accepted (owner decision 2026-10-09, D17) |
 | [ADR-0007](ADR-0007-integrity-no-biometrics.md) | Integrity without face recognition | Accepted (owner decision 2026-10-09, D18) |
 | [ADR-0008](ADR-0008-pricing-credits.md) | Credits charged at assessment start; paid team seats | Accepted in part (D15 decided; prices are placeholders) |

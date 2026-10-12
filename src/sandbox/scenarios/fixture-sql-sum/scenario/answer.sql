@@ -1,0 +1,1 @@
+-- Create a view named "answer" with one column "total": the sum of public.numbers.

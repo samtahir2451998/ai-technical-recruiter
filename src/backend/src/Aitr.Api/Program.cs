@@ -38,6 +38,7 @@ app.UseAuthorization();
 
 app.MapAitrHealth();
 app.MapApiV1();
+Aitr.Modules.Execution.ExecutionModule.MapExecutionEndpoints(app);
 
 app.Run();
 

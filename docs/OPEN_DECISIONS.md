@@ -25,7 +25,7 @@
 | D21 | Self-serve sign-up | **Approved by owner 2026-10-09.** Every sign-up creates a workspace (tenant); first user = Owner; simple mode Owner/Member; personal email allowed with fraud checks | Before auth delivery (P02) |
 | D22 | Guest reviewer links | One-candidate, evaluator-only, expiring (default 7 days), revocable, audited, email OTP; security review required | Before Phase 7/8 |
 | D23 | Agency mode and client report sharing | Multi-workspace membership + expiring audited report links; legal review of data-controller roles | Post-pilot unless owner prioritizes |
-| D24 | Database engine for candidate SQL tasks (sandbox) | App DB is PostgreSQL. Candidate SQL scenarios default to PostgreSQL; if target customers need T-SQL/SQL Server skills, offer SQL Server Express in the isolated sandbox only, with its license recorded | Before P05-05 |
+| D24 | Database engine for candidate SQL tasks (sandbox) | **Decided by owner 2026-10-12: PostgreSQL only for the pilot.** App DB is PostgreSQL. Candidate SQL scenarios default to PostgreSQL; if target customers need T-SQL/SQL Server skills, offer SQL Server Express in the isolated sandbox only, with its license recorded | Before P05-05 |
 | D25 | Screen design tool | **Decided 2026-10-09: Claude Design** (claude.ai/design) for screens and design system, built from the approved `docs/UI_BLUEPRINT.md`; owner approves designs before frontend code; sync to code via `/design-sync` started by the owner | Before P01-05 |
 | D26 | Hiring Assistant agent | **Approved by owner 2026-10-09**: drafts evidence-cited Decision Brief with a **AI suggestion** (per D17), feedback and next-step emails; human confirms or overrides with a reason | Before P07/P08 |
 | D27 | Design direction | Owner 2026-10-09: blueprint must be more competitive (UI_BLUEPRINT §15) and fully original (§14); Claude Design approval is the first step before frontend | Before UI approval |
@@ -67,7 +67,7 @@ Owner = project owner (samtahir2451998). "Owner + counsel" = needs qualified leg
 | D21 Self-serve sign-up | Decided | Owner | ADR-0009 |
 | D22 Guest reviewer links | Proposed | Owner + security reviewer | ADR-0009 |
 | D23 Agency mode | Post-pilot | Owner + counsel | ADR-0009 |
-| D24 SQL engine for candidate tasks | Proposed (PostgreSQL default) | Owner | ADR-0003 |
+| D24 SQL engine for candidate tasks | Decided 2026-10-12 (PostgreSQL only for pilot) | Owner | ADR-0003 |
 | D25 Claude Design | Decided | Owner | ADR-0010 |
 | D26 Hiring Assistant agent | Decided | Owner + counsel | ADR-0006 |
 | D27 Design direction | Decided | Owner | ADR-0010 |
