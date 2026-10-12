@@ -5,7 +5,7 @@ const reducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /** True once the element has scrolled into view (stays true). */
-export function useInView<T extends Element>(threshold = 0.2) {
+export function useInView<T extends Element>(threshold = 0.12) {
   const ref = useRef<T>(null);
   const [inView, setInView] = useState(false);
   useEffect(() => {
@@ -21,7 +21,8 @@ export function useInView<T extends Element>(threshold = 0.2) {
           io.disconnect();
         }
       },
-      { threshold },
+      // Start a little before the block is fully on screen, so it is already easing in as it arrives.
+      { threshold, rootMargin: '0px 0px -6% 0px' },
     );
     io.observe(el);
     return () => io.disconnect();

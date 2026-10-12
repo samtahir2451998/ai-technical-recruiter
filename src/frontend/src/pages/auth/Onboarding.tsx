@@ -1,57 +1,17 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
-import { Building2, Check, Clock, LogOut, Mail, Users } from 'lucide-react';
+import { Building2, Mail, Users } from 'lucide-react';
 import { portalsFor, useSessionState } from '../../auth/session';
-import { Logo } from '../../components/layout/Logo';
+import { btn, cardCls, Eyebrow, inputCls, labelCls, shellCls } from '../../components/auth/bits';
 import { AgentChip } from '../../components/ui/AgentChip';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
-import { Field, FormError, TextInput } from '../../components/ui/Field';
-import { StatusChip } from '../../components/ui/StatusChip';
+import { FormError } from '../../components/ui/Field';
+import { AiSuggest, HumanDecision, PageHeader, SampleBadge } from '../../components/ui/Page';
+import { phase, sampleReport, soon } from '../../demo/candidate';
 import { api, ApiError, type MyMembership } from '../../lib/api';
-
-/** Signed-in page frame outside a workspace: brand, account and an optional page heading. No design-review labels. */
-function Frame({ eyebrow, title, intro, children }: { eyebrow?: string; title?: string; intro?: ReactNode; children: ReactNode }) {
-  const { me, signOut } = useSessionState();
-  const navigate = useNavigate();
-  const label = me?.displayName ?? me?.email ?? '';
-  return (
-    <div className="min-h-screen">
-      <header className="sticky top-0 z-10 border-b border-line bg-surface/80 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-5xl items-center gap-3 px-8">
-          <Logo />
-          {me && (
-            <div className="ml-auto flex items-center gap-3">
-              <span className="grid size-9 place-items-center rounded-full bg-gradient-to-br from-primary to-aqua text-xs font-bold text-white" aria-hidden>
-                {label.slice(0, 2).toUpperCase()}
-              </span>
-              <span className="hidden text-sm leading-tight sm:block">
-                <span className="block font-semibold">{me.displayName ?? me.email}</span>
-                {me.displayName && <span className="block text-xs text-ink-muted">{me.email}</span>}
-              </span>
-              <button
-                className="ml-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-ink-muted hover:bg-page hover:text-ink"
-                onClick={() => void signOut().then(() => navigate('/sign-in'))}
-              >
-                <LogOut size={16} aria-hidden /> Sign out
-              </button>
-            </div>
-          )}
-        </div>
-      </header>
-      <main className="mx-auto max-w-5xl px-8 py-12">
-        {title && (
-          <div className="stagger mb-8">
-            {eyebrow && <p className="text-xs font-semibold uppercase tracking-[0.08em] text-primary">{eyebrow}</p>}
-            <h1 className="mt-2 text-3xl font-bold">{title}</h1>
-            {intro && <p className="mt-2 text-ink-muted">{intro}</p>}
-          </div>
-        )}
-        {children}
-      </main>
-    </div>
-  );
-}
+import { cn } from '../../lib/cn';
+import { JoinRequestPanel, joinBtn, SignedInFrame } from './parts';
 
 /** Where a role lands inside its workspace. */
 export function homeFor(m: Pick<MyMembership, 'tenantId' | 'role' | 'canReviewScores'>): string {
@@ -60,6 +20,9 @@ export function homeFor(m: Pick<MyMembership, 'tenantId' | 'role' | 'canReviewSc
   if (portals.includes('recruiter')) return `/org/${m.tenantId}/recruiter/overview`;
   return `/org/${m.tenantId}/evaluator/queue`;
 }
+
+const when = (iso: string) =>
+  new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
 
 /** After sign-in: open a workspace, answer invitations, ask to join your company's workspace, or create one. */
 export function Welcome() {
@@ -92,64 +55,71 @@ export function Welcome() {
   }
 
   if (pending) {
+    // A4 with the real request.
     return (
-      <Frame eyebrow="Join your team" title="Almost there">
-        <div className="mx-auto max-w-xl">
-          <Card title={`Request sent to ${pending.tenantName}`} icon={Clock}>
-            <div className="mb-4"><StatusChip status="pending" label="Waiting for Owner approval" /></div>
-            <p className="text-sm text-ink-muted">Your email domain already has a workspace. People can't join automatically, so an Owner needs to approve you.</p>
-            <ul className="my-5 divide-y divide-line text-sm">
-              <li className="flex items-center gap-3 py-2"><Check size={16} className="text-success" /> Email confirmed with code</li>
-              <li className="flex items-center gap-3 py-2"><Check size={16} className="text-success" /> Request sent to the Owners</li>
-              <li className="flex items-center gap-3 py-2 font-semibold"><Clock size={16} className="text-waiting" /> Owner approves and picks your role</li>
-            </ul>
-            <AgentChip agent="Reminder Agent" activity="will remind Owners if there's no reply" state="working" />
-            <p className="mt-4 text-sm text-ink-muted">We'll email you when you're approved. You can close this page.</p>
-            <FormError message={error} />
-            <div className="mt-auto flex flex-wrap items-center gap-4 border-t border-line pt-5">
-              <Button variant="secondary" disabled={busy} onClick={() => void act(() => api.post(`/api/v1/me/join-requests/${pending.joinRequestId}/cancel`))}>Cancel request</Button>
-              <Link to="/workspace/new" className="text-sm font-semibold text-primary underline">Create a separate workspace instead</Link>
-            </div>
-          </Card>
-        </div>
-      </Frame>
+      <SignedInFrame>
+        <JoinRequestPanel
+          workspace={pending.tenantName}
+          domain={me.email.split('@')[1] ?? me.email}
+          steps={[
+            { text: 'Email confirmed with code', at: when(pending.createdAt), done: true },
+            { text: 'Request sent to the Owners', at: when(pending.createdAt), done: true },
+            { text: 'Owner approves and picks your role', at: 'Waiting', done: false },
+          ]}
+          reminder="will remind Owners if there's no reply"
+          error={error}
+          actions={
+            <>
+              <button type="button" className={joinBtn.cancel} disabled={busy} onClick={() => void act(() => api.post(`/api/v1/me/join-requests/${pending.joinRequestId}/cancel`))}>
+                Cancel request
+              </button>
+              <Link to="/workspace/new" className="inline-flex h-[38px] items-center px-1 text-sm font-medium text-cyan-700 underline underline-offset-2">
+                Create a separate workspace instead
+              </Link>
+            </>
+          }
+        />
+      </SignedInFrame>
     );
   }
 
   return (
-    <Frame eyebrow="Welcome" title={`Hi${me.displayName ? `, ${me.displayName.split(' ')[0]}` : ''}`} intro="Choose where to go.">
-      <FormError message={error} />
-      <div className="stagger mt-8 grid gap-6 md:grid-cols-2">
-        {invited.map((m) => (
-          <Card key={m.membershipId} title={`Invitation to ${m.tenantName}`} icon={Mail} meta={m.role}>
-            <p className="text-sm text-ink-muted">You were invited as {m.role}. Accept to open the workspace.</p>
-            <div className="mt-auto flex gap-3 pt-6">
-              <Button disabled={busy} onClick={() => void act(() => api.post(`/api/v1/me/memberships/${m.membershipId}/accept`))}>Accept</Button>
-              <Button variant="secondary" disabled={busy} onClick={() => void act(() => api.post(`/api/v1/me/memberships/${m.membershipId}/decline`))}>Decline</Button>
-            </div>
-          </Card>
-        ))}
-        {active.map((m) => (
-          <Card key={m.membershipId} title={m.tenantName} icon={Building2} meta={m.role}>
-            <p className="text-sm text-ink-muted">Your workspace.</p>
-            <div className="mt-auto pt-6"><Button onClick={() => navigate(homeFor(m))}>Open</Button></div>
-          </Card>
-        ))}
-        {me.domainWorkspace && (
-          <Card title={`Join ${me.domainWorkspace.name}`} icon={Users}>
-            <p className="text-sm text-ink-muted">Your email domain already has a workspace. Ask its Owner to let you in. Nobody joins automatically.</p>
-            <div className="mt-auto flex flex-wrap items-center gap-4 pt-6">
-              <Button disabled={busy} onClick={() => void act(() => api.post('/api/v1/me/join-request'))}>Ask to join</Button>
-              <Link to="/workspace/new" className="text-sm font-semibold text-primary underline">Create a separate workspace</Link>
-            </div>
-          </Card>
-        )}
+    <SignedInFrame>
+      <div className="mx-auto max-w-5xl">
+        <PageHeader eyebrow="Welcome" title={`Hi${me.displayName ? `, ${me.displayName.split(' ')[0]}` : ''}`} intro="Choose where to go." />
+        <FormError message={error} />
+        <div className="stagger mt-6 grid gap-6 md:grid-cols-2">
+          {invited.map((m) => (
+            <Card key={m.membershipId} title={`Invitation to ${m.tenantName}`} icon={Mail} meta={m.role}>
+              <p className="text-sm text-ink-muted">You were invited as {m.role}. Accept to open the workspace.</p>
+              <div className="mt-auto flex gap-3 pt-6">
+                <Button disabled={busy} onClick={() => void act(() => api.post(`/api/v1/me/memberships/${m.membershipId}/accept`))}>Accept</Button>
+                <Button variant="secondary" disabled={busy} onClick={() => void act(() => api.post(`/api/v1/me/memberships/${m.membershipId}/decline`))}>Decline</Button>
+              </div>
+            </Card>
+          ))}
+          {active.map((m) => (
+            <Card key={m.membershipId} title={m.tenantName} icon={Building2} meta={m.role}>
+              <p className="text-sm text-ink-muted">Your workspace.</p>
+              <div className="mt-auto pt-6"><Button onClick={() => navigate(homeFor(m))}>Open</Button></div>
+            </Card>
+          ))}
+          {me.domainWorkspace && (
+            <Card title={`Join ${me.domainWorkspace.name}`} icon={Users}>
+              <p className="text-sm text-ink-muted">Your email domain already has a workspace. Ask its Owner to let you in. Nobody joins automatically.</p>
+              <div className="mt-auto flex flex-wrap items-center gap-4 pt-6">
+                <Button disabled={busy} onClick={() => void act(() => api.post('/api/v1/me/join-request'))}>Ask to join</Button>
+                <Link to="/workspace/new" className="text-sm font-semibold text-cyan-700 underline">Create a separate workspace</Link>
+              </div>
+            </Card>
+          )}
+        </div>
       </div>
-    </Frame>
+    </SignedInFrame>
   );
 }
 
-/** A3: name the workspace; the creator becomes its Owner. */
+/** A3: name the workspace (the creator becomes its Owner); beside it, the "try it yourself" sample report (Phase 8). */
 export function CreateWorkspace() {
   const { me, loading, refresh } = useSessionState();
   const navigate = useNavigate();
@@ -176,38 +146,94 @@ export function CreateWorkspace() {
   }
 
   return (
-    <Frame eyebrow="New workspace" title="Set up your workspace" intro="You'll be its Owner. You can invite your team right after.">
+    <SignedInFrame>
+      <div className="grid items-stretch gap-6 lg:grid-cols-2">
+        <form onSubmit={submit} aria-labelledby="cw-h" className={cn(cardCls, 'gap-[18px]')}>
+          <h1 id="cw-h" className="m-0 text-2xl font-semibold tracking-[-0.015em]">Set up your workspace</h1>
+          <label className={labelCls}>
+            Workspace name
+            <input required minLength={2} maxLength={200} className={inputCls} value={name} onChange={(e) => setName(e.target.value)} placeholder="Northwind Talent" />
+            <span className="text-xs font-normal text-slate-600">Candidates see this name on invitations.</span>
+          </label>
+          <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+            <legend className="mb-2 text-[13px] font-medium text-slate-700">Team mode</legend>
+            <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border-2 border-primary bg-violet-50 p-3">
+              <input type="radio" name="mode" defaultChecked className="mt-0.5 size-4 accent-primary" />
+              <span>
+                <span className="block text-sm font-semibold">Simple</span>
+                <span className="mt-0.5 block text-[13px] leading-snug text-slate-700">Two roles, Owner and Member, plus free Evaluators. Best for most teams.</span>
+              </span>
+            </label>
+            <label className="flex cursor-not-allowed items-start gap-2.5 rounded-lg border border-slate-300 p-3" title={soon('Phase 9')}>
+              <input type="radio" name="mode" disabled className="mt-0.5 size-4 accent-primary" />
+              <span>
+                <span className="block text-sm font-medium">Advanced <span className="text-xs font-normal text-slate-500">· Available in Phase 9</span></span>
+                <span className="mt-0.5 block text-[13px] leading-snug text-slate-600">Custom roles and approval chains. You can switch later.</span>
+              </span>
+            </label>
+          </fieldset>
+          <FormError message={error} />
+          <button type="submit" className={cn(btn.primary, 'mt-auto h-11 w-full text-[15px]')} disabled={busy || name.trim().length < 2}>
+            {busy ? 'Creating…' : 'Create workspace'}
+          </button>
+        </form>
 
-      <div className="grid gap-8 md:grid-cols-2">
-        <Card title="Workspace details" icon={Building2}>
-          <form onSubmit={submit} className="flex flex-1 flex-col gap-5">
-            <Field label="Workspace name" hint="Candidates see this name on invitations.">
-              <TextInput required minLength={2} maxLength={200} value={name} onChange={(e) => setName(e.target.value)} placeholder="Northwind Talent" />
-            </Field>
-            <fieldset>
-              <legend className="mb-2 text-sm font-medium">Team mode</legend>
-              <div className="rounded-xl border-2 border-primary bg-primary/5 p-4">
-                <p className="font-semibold">Simple</p>
-                <p className="text-sm text-ink-muted">Owner and Member, plus free Evaluators. Best for most teams.</p>
+        <section aria-labelledby="try-h" className="flex min-w-0 flex-col gap-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 id="try-h" className="m-0 text-xl font-semibold">Try it yourself first</h2>
+                <SampleBadge phase={phase.tryIt} />
               </div>
-              <div className="mt-2 rounded-xl border border-line p-4 opacity-60">
-                <p className="font-semibold">Advanced <span className="text-xs font-normal">(coming later)</span></p>
-                <p className="text-sm text-ink-muted">Custom roles and approval chains.</p>
+              <p className="mt-1 text-sm text-slate-700">Take the candidate side of the assessment, then see the report your reviewers would get.</p>
+            </div>
+            <button type="button" className={cn(btn.outline, 'h-11 px-[18px] text-[15px]')} disabled title={soon(phase.tryIt)}>
+              Take a 10-minute sample assessment
+            </button>
+          </div>
+          <article aria-label="Sample report preview" className={cn(shellCls, 'flex-1 overflow-hidden')}>
+            <div className="flex flex-wrap items-center gap-2.5 border-b border-slate-200 bg-page px-[18px] py-3">
+              <Eyebrow>Sample report · preview</Eyebrow>
+              <span className="ml-auto"><AgentChip agent="Hiring Assistant" activity="Decision Brief drafted" state="done" /></span>
+            </div>
+            <div className="grid grid-cols-3 bg-gradient-to-br from-sidebar to-sidebar-2 text-white">
+              {sampleReport.facts.map((f, i) => (
+                <div key={f.label} className={cn('min-w-0 px-[18px] py-3', i < 2 && 'border-r border-indigo-700')}>
+                  <div className="text-xs text-slate-300">{f.label}</div>
+                  <div className={cn(f.mono ? 'mt-[3px] truncate font-mono text-sm font-medium' : 'font-display text-lg font-bold', f.good && 'text-emerald-300')}>{f.value}</div>
+                </div>
+              ))}
+            </div>
+            <div className="grid gap-3.5 px-[18px] py-4 sm:grid-cols-2">
+              <AiSuggest label="AI suggests · competencies">
+                <div className="flex flex-col gap-2.5">
+                  {sampleReport.competencies.map((c) =>
+                    c.score ? (
+                      <div key={c.name} className="flex items-baseline justify-between gap-2 text-[13px] leading-snug">
+                        <span className="min-w-0">{c.name}</span>
+                        <span className="font-mono font-semibold">{c.score}</span>
+                      </div>
+                    ) : (
+                      <div key={c.name} className="-mx-1.5 flex justify-between gap-2 rounded px-1.5 py-1 text-[13px] [background:repeating-linear-gradient(135deg,#fff_0_7px,#F1F5F9_7px_14px)]">
+                        <span>{c.name}</span>
+                        <span className="font-mono text-[11px] font-semibold">NOT ASSESSED</span>
+                      </div>
+                    ),
+                  )}
+                </div>
+              </AiSuggest>
+              <div className="flex flex-col gap-2.5">
+                <div className="flex flex-col gap-1 rounded-lg border border-slate-200 p-3">
+                  <Eyebrow tone="link">Evidence · {sampleReport.evidence.at}</Eyebrow>
+                  <span className="text-[13px] leading-snug">{sampleReport.evidence.quote}</span>
+                </div>
+                <HumanDecision status="pending" />
               </div>
-            </fieldset>
-            <FormError message={error} />
-            <Button type="submit" className="mt-auto h-11" disabled={busy || name.trim().length < 2}>{busy ? 'Creating…' : 'Create workspace'}</Button>
-          </form>
-        </Card>
-        <Card ai title="What happens next" icon={Users}>
-          <ol className="space-y-4 text-sm">
-            <li><strong>1. Invite your team.</strong> Members use a paid seat; Evaluators are free.</li>
-            <li><strong>2. Draft a Role Blueprint.</strong> An agent proposes skills and a scenario from your job description; you accept or reject each.</li>
-            <li><strong>3. Invite candidates.</strong> Agents run the assessment; a person confirms every decision.</li>
-          </ol>
-          <p className="mt-auto pt-6 text-xs text-ink-muted">Steps 2 and 3 arrive in later releases.</p>
-        </Card>
+            </div>
+            <p className="m-0 px-[18px] pb-4 text-xs text-slate-600">Sample assessments are free and don't use credits.</p>
+          </article>
+        </section>
       </div>
-    </Frame>
+    </SignedInFrame>
   );
 }

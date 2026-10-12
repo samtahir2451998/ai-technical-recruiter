@@ -79,9 +79,9 @@ describe('role to portal mapping (mirrors server permissions)', () => {
 });
 
 describe('not-built placeholders', () => {
-  it('name the phase that really builds each screen, never a finished one', () => {
+  it('name the phase that connects real data to each screen, never a finished one', () => {
     expect(phaseFor('admin', 'billing')).toBe('Phase 9');
-    expect(phaseFor('recruiter', 'sessions')).toBe('Phase 4');
+    expect(phaseFor('recruiter', 'sessions')).toBe('Phase 8');
     expect(phaseFor('platform', 'companies')).toBe('Phase 10');
   });
 });
