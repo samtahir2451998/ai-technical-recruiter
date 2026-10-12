@@ -1,0 +1,192 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aitr/sandbox-result.v1",
+  "title": "Signed sandbox result (sandbox worker -> API)",
+  "description": "See docs/SANDBOX_SECURITY_CONTRACT.md section 7. 'payload' is base64 of the exact UTF-8 JSON bytes of a $defs/result object; 'signature' is base64 ECDSA P-256/SHA-256 (IEEE P1363) over those bytes. 'output' is the size-capped build/test text whose SHA-256 must equal result.outputSha256. The API rejects anything that does not verify (NOT ASSESSED).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "payload",
+    "signature",
+    "keyId",
+    "output"
+  ],
+  "properties": {
+    "payload": {
+      "type": "string",
+      "contentEncoding": "base64",
+      "contentSchema": {
+        "$ref": "#/$defs/result"
+      }
+    },
+    "signature": {
+      "type": "string",
+      "contentEncoding": "base64"
+    },
+    "keyId": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "output": {
+      "type": "string",
+      "maxLength": 1048576
+    }
+  },
+  "$defs": {
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "jobId",
+        "tenantId",
+        "assessmentId",
+        "itemId",
+        "scenarioId",
+        "scenarioVersion",
+        "imageDigest",
+        "isolation",
+        "submissionSha256",
+        "fileHashes",
+        "exitReason",
+        "tests",
+        "durationsMs",
+        "outputSha256",
+        "outputTruncated",
+        "finishedAt"
+      ],
+      "properties": {
+        "contract": {
+          "const": "sandbox-result.v1"
+        },
+        "jobId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "tenantId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "assessmentId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "itemId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "scenarioId": {
+          "type": "string"
+        },
+        "scenarioVersion": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "imageDigest": {
+          "type": "string",
+          "description": "Image ID of the run image (empty when nothing ran)"
+        },
+        "isolation": {
+          "enum": [
+            "gvisor",
+            "runc-dev-only",
+            "microvm"
+          ],
+          "description": "runc-dev-only results must never be used for a real candidate."
+        },
+        "submissionSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "fileHashes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "sha256"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            }
+          }
+        },
+        "exitReason": {
+          "enum": [
+            "Completed",
+            "BuildFailed",
+            "TestsFailed",
+            "Timeout",
+            "MemoryLimit",
+            "OutputLimit",
+            "ProcessLimit",
+            "ResultTampered",
+            "SandboxUnavailable",
+            "InvalidSubmission"
+          ]
+        },
+        "tests": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "outcome"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "outcome": {
+                "enum": [
+                  "Passed",
+                  "Failed",
+                  "NotRun"
+                ]
+              }
+            }
+          }
+        },
+        "durationsMs": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "build",
+            "test",
+            "total"
+          ],
+          "properties": {
+            "build": {
+              "type": "integer"
+            },
+            "test": {
+              "type": "integer"
+            },
+            "total": {
+              "type": "integer"
+            }
+          }
+        },
+        "outputSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "outputTruncated": {
+          "type": "boolean"
+        },
+        "finishedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    }
+  }
+}

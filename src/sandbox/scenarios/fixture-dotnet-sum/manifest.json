@@ -1,0 +1,17 @@
+{
+  "id": "fixture-dotnet-sum",
+  "version": 1,
+  "kind": "dotnet-test",
+  "image": "aitr-scenario/fixture-dotnet-sum:1",
+  "dbImage": null,
+  "editablePaths": ["src/Calc/**/*.cs"],
+  "build": ["dotnet", "build", "Fixture.slnx", "--no-restore", "-c", "Release", "-nologo", "-v", "q", "-clp:NoSummary"],
+  "test": ["dotnet", "test", "Fixture.slnx", "--no-build", "-c", "Release", "-nologo", "-v", "q", "--logger", "trx;LogFileName=results.trx", "--results-directory", "/work/.results"],
+  "resultsFile": "/work/.results/results.trx",
+  "resultsFormat": "trx",
+  "expectedTests": [
+    "Calc.Tests.CalculatorTests.Sum_of_nothing_is_zero",
+    "Calc.Tests.CalculatorTests.Sum_adds_numbers",
+    "Calc.Tests.CalculatorTests.Sum_handles_negatives"
+  ]
+}

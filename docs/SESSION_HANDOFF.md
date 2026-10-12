@@ -7,8 +7,18 @@ Start a new Claude Code session in this folder and say: **"Continue from docs/SE
 |---|---|
 | Phases 0–4 | ✅ All tickets closed (48). Phase 4 voice polish merged in PR #149 (GPU speech ~1 s, tech-word hints, `interview.conversation` v2, Stage 1 fallback questions, speech warm-up, failure categories in invocation log). |
 | UI design-match pass | ✅ Every Claude Design screen built (V3A A1–A12, V3B B1–B11, V3C C1–C6, Version 2 steps 1–9 + auto-pause, landing + 6 public pages). Real data where APIs exist; other screens show labelled sample data (`src/frontend/src/demo/*`, PageHeader `sample="Phase N"`) until their phase. Live interview never shows sample data. Dev-only previews: `/preview/interview` (full A6/A7 + Stage 2 arena + auto-pause), `/preview/platform/*`. Portals load on demand (first JS 329 KB). Branch `ui-design-match` → PR (see git log). |
-| Phase 5 | ⏭ NEXT — 11 open tickets (P05-01..11): scenario catalog, Monaco workspace, **hardened sandbox worker (P05-03 security contract first)**, isolated .NET build/test runner, disposable PostgreSQL DB for SQL tasks (D24), scenarios, artifact hashing, abuse/limit negative tests, expert review. |
+| Phase 5 | 🟡 PR 1 (sandbox engine) built — see progress below; PR 2 next. Original note: 11 open tickets (P05-01..11): scenario catalog, Monaco workspace, **hardened sandbox worker (P05-03 security contract first)**, isolated .NET build/test runner, disposable PostgreSQL DB for SQL tasks (D24), scenarios, artifact hashing, abuse/limit negative tests, expert review. |
 | Open issues | 61 (P5 11, P6 10, P7 13, P8 10, P9 7, P10 6, P11 4) |
+
+### Phase 5 progress (2026-10-12) — owner: **Phase 5 in 2 PRs only**
+- **PR 1 — sandbox engine (P05-03, 04, 05, 09, 10): built + tested**, branch `p05-sandbox-plan` (see PR link in git log).
+  - Owner approved Option A (WSL2 Ubuntu 24.04 + Docker Engine 29.9.0 + gVisor 20261005.0, all free), D24 PostgreSQL only, limits 1 core / 1 GB / 60 s + 60 s / 1 MB.
+  - Contract `docs/SANDBOX_SECURITY_CONTRACT.md` v1.1; JSON contracts `docs/contracts/`; ADR-0005 accepted for local build.
+  - Code: SharedKernel `Execution/*` (rules, hashing, ECDSA signing), Execution module (`app.sandbox_runs` + RLS + `app.sandbox_claim` / `app.sandbox_reject_result`, internal endpoints `/internal/sandbox/v1/*` with bearer token), `src/backend/src/Aitr.SandboxWorker` (runner, SQL throw-away DB), fixture scenarios `src/sandbox/scenarios/`, `scripts/sandbox/build-images.sh`. Migration `SandboxRuns` applied to aitr_dev.
+  - Tests: backend integration 58/58, architecture 17/17, sandbox 26/26 on real gVisor (10 of them skip in CI). Setup steps: `docs/LOCAL_SETUP.md` "Sandbox".
+  - WSL gotchas: use `wsl.exe -d Ubuntu-24.04 -u root -e docker` (`-e` = no shell; `--` splits args at `;`); gVisor needs `--platform=kvm`; `--pids-limit` not enforced in gVisor → `--ulimit nproc`; gVisor skips Docker DNS → `--add-host db:<ip>`; log driver `none`.
+  - Open: worker key/token not yet created for the dev API (LOCAL_SETUP step 2); output stored as capped text, no retention purge (DATA_CLASSIFICATION gap); expert isolation review.
+- **PR 2 — next:** P05-01 scenario catalog, P05-02 Monaco editor (Stage 2 arena design) + submit endpoint using `ISandboxRuns`, P05-06/07/08 real scenarios (.NET API bug fix with black-box tests, SQL performance, security/concurrency), P05-11 expert review pack, live end-to-end (API + worker + editor).
 
 ### Before coding Phase 5 (binding)
 - Sandbox needs **owner approval before installing anything** (Docker / gVisor-like isolation / microVM). First produce a short plan: options, licences (verify, don't assume), isolation design (no network, no Docker socket in the app, non-root, read-only root FS, CPU/memory/pids/time limits, ephemeral storage, output limits), escalation for isolation review (CLAUDE.md rule 5, ADR-0005, THREAT_MODEL TB6).

@@ -15,7 +15,7 @@ Retention values are **proposals** pending D03 per-market legal review. No candi
 | interview_items (built instead of interview_turns) | ✔ | Restricted-Assessment | answer text, drafts | with candidate | question + answer per item; drafts overwritten on submit |
 | candidate_claims | ✔ | Restricted-Assessment | quotes of the candidate's own words | with candidate | always 'Unverified' until evidence (Phase 7) |
 | session_events | ✔ | Restricted-Assessment | none (event kind + paste size only, never content) | with candidate | append-only; integrity hooks (#138); never used to fail anyone |
-| executions, execution_tests | ✔ (**tenant_id added**) | Restricted-Assessment | code output may contain PII | with candidate | stdout/stderr stored as redacted refs only |
+| sandbox_runs (built 2026-10-12; replaces executions, execution_tests) | ✔ tenant_id + RLS | Restricted-Assessment | candidate code and build/test output may contain PII | with candidate | **Gap (open):** output is stored as size-capped text (≤1 MB) in `sandbox_runs.output`, not yet redacted refs; retention purge not built yet — decide before pilot |
 | interview_turns | ✔ | Restricted-Assessment | transcript text | with candidate | raw audio not retained by default |
 | (voice answers, ADR-0015) | — | Restricted-Assessment | spoken audio | **not stored**: transcribed in memory, discarded | only the text the candidate submits is kept (interview_items.answer) |
 | evidence | ✔ | Restricted-Assessment | artifacts | with candidate | encrypted object store, sha256 |

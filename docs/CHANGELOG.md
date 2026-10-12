@@ -19,3 +19,10 @@
 - Open decisions D13–D25 added; proposed phase revisions added to `docs/PHASES_90_DAYS.md`.
 - **Owner decision:** database switched from SQL Server to **PostgreSQL** across binding docs, diagrams, prompts, license register and `database/SCHEMA_PLAN.sql`.
 - **Owner decision:** screens to be designed in **Claude Design** (claude.ai/design) from the approved blueprint.
+
+## 2026-10-12: Phase 5 PR 1 — sandbox engine (P05-03, 04, 05, 09, 10)
+- Owner approved Option A (WSL2 Ubuntu + Docker Engine + gVisor, all free), PostgreSQL-only SQL tasks (D24), default run limits. Installed and verified on the owner laptop.
+- `docs/SANDBOX_SECURITY_CONTRACT.md` v1.1 + JSON contracts; ADR-0005 accepted for local build (isolation review still required before real candidates).
+- Code: shared sandbox contracts (rules, hashing, ECDSA signing), Execution module (`app.sandbox_runs` + RLS + two SECURITY DEFINER functions, internal worker endpoints), `Aitr.SandboxWorker` (.NET build/test runner and throw-away PostgreSQL per run), two fixture scenarios, `scripts/sandbox/build-images.sh`.
+- Tests: rules/signing/judge (CI), API queue/token/signature/tenant/lease (CI, PostgreSQL), real gVisor abuse suite (local only).
+- Open: output stored as capped text (not redacted refs) and no retention purge yet (DATA_CLASSIFICATION gap); expert isolation review (P05-11).

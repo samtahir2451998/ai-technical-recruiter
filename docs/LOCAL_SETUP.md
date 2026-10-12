@@ -56,3 +56,29 @@ cd ../../../ai; $env:AITR_AI_KEY = $key; .venv\Scripts\uvicorn aitr_ai.app:app -
 ```
 Optional: `Ai:BaseUrl` (default http://127.0.0.1:8100), `Ai:MaxConcurrent` (default 2 for one laptop GPU). Without `Ai:Key` the interview
 still runs, but AI questions pause with a "technical pause" message.
+
+## Sandbox for candidate code (Phase 5)
+Security rules: `docs/SANDBOX_SECURITY_CONTRACT.md`. Installed on the owner laptop 2026-10-12 (all free, open source):
+WSL2 Ubuntu 24.04 (`%USERPROFILE%\.wslconfig`: 4 GB, 4 CPUs, mirrored networking), Docker Engine 29.9.0 and gVisor `runsc`
+20261005.0 inside Ubuntu. `/etc/docker/daemon.json` there: runtime `runsc` = `--platform=kvm` (the default `systrap` crashes on WSL2),
+`runsc-ptrace` as backup, log driver `none`. Docker Desktop is **not** used.
+
+1. Build the scenario images (only step with network): `wsl -d Ubuntu-24.04 -u root -- sh scripts/sandbox/build-images.sh` (run from the repo folder under `/mnt/c/...`).
+2. Create the worker's key and token once, outside the repo:
+   ```powershell
+   dotnet run --project src/backend/src/Aitr.SandboxWorker -- keygen "$env:USERPROFILE\.aitr-sandbox"
+   ```
+   It prints the two API settings. Put them in API user secrets (`cd src/backend/src/Aitr.Api`):
+   `dotnet user-secrets set "Sandbox:WorkerTokenSha256" <hash>` and
+   `dotnet user-secrets set "Sandbox:ResultKeys:worker-1" (Get-Content "$env:USERPROFILE\.aitr-sandbox\signing-public.pem" -Raw)`.
+3. Run the worker (Windows side, Docker reached through WSL; `-e` = no shell in between):
+   ```powershell
+   $env:AITR_SANDBOX_API = "https://localhost:7160"
+   $env:AITR_SANDBOX_TOKEN_FILE = "$env:USERPROFILE\.aitr-sandbox\worker-token.txt"
+   $env:AITR_SANDBOX_KEY_FILE = "$env:USERPROFILE\.aitr-sandbox\signing-key.pem"
+   $env:AITR_SANDBOX_SCENARIOS = "src/sandbox/scenarios"
+   $env:AITR_SANDBOX_DOCKER = "wsl.exe -d Ubuntu-24.04 -u root -e docker"
+   dotnet run --project src/backend/src/Aitr.SandboxWorker -- run
+   ```
+4. Sandbox attack tests (real gVisor, ~4 min): `$env:AITR_SANDBOX_DOCKER = "wsl.exe -d Ubuntu-24.04 -u root -e docker"; dotnet test src/backend/tests/Aitr.SandboxWorker.Tests`.
+   Without `AITR_SANDBOX_DOCKER` (e.g. in CI) those tests are skipped; the rule/signing tests still run.
