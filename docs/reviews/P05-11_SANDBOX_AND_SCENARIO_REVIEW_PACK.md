@@ -69,6 +69,7 @@ Each scenario ran 3 times as starter and 3 times as reference (24 real gVisor ru
 ## 6. Sign-off
 | Area | Decision (Accept / Change / Reject) | Name | Date | Notes |
 |---|---|---|---|---|
-| Isolation design (section 2) | | | | |
-| Scenarios (section 3) | | | | |
-| Ready for real candidates | | | | |
+| Isolation design (section 2) | Accept | Usama Tahir (repo owner) | 2026-10-12 | Approved by the owner in the Claude Code chat, based on the evidence in this pack and the live checks shown to him; no separate item-by-item walkthrough was done |
+| Scenarios (section 3) | Accept | Usama Tahir (repo owner) | 2026-10-12 | Same as above |
+| Ready for real candidates | Accept for the pilot (owner decision) | Usama Tahir (repo owner) | 2026-10-12 | Conditions still open: production host (Oracle, ARM64) re-tested with the sandbox suite; worker endpoints locked to the worker's network; output retention decided |
+| Independent expert review | **Pending** | — | — | Recommended before the first paying customer (CLAUDE.md rule 8). Recorded by Claude Code at the owner's request; Claude did not approve its own work |

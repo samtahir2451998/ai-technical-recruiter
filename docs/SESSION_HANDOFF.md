@@ -1,8 +1,14 @@
-# Session handoff — updated 2026-10-12 (read the "CURRENT" section first; older notes below are history)
+# Session handoff — updated 2026-10-12 evening (read the "CURRENT" section first; older notes below are history)
 
 Start a new Claude Code session in this folder and say: **"Continue from docs/SESSION_HANDOFF.md"**.
 
-## CURRENT (2026-10-12): Phases 0–4 done, all designed screens built → next is Phase 5
+## CURRENT (2026-10-12 evening): PHASE 5 DONE → next is Phase 6
+- Phase 5 closed: PR #151 (sandbox engine) + PR #152 (scenarios, coding screen, review pack) merged; P05-11 signed off by the owner (Usama Tahir) in chat 2026-10-12 — independent expert review still **pending** (recommended before the first paying customer).
+- **Next session:** start Phase 6 (Agent Arena, Coding Agent in the Stage 2 right column). First read `docs/PHASES_90_DAYS.md` P06 and the Phase 6 prompts; plan in 2 PRs (owner preference: few PRs, save CI minutes).
+- **Owner to-dos (not blocking Phase 6):** create Oracle Cloud Always Free account (region Dubai or Mumbai) for the worker test on ARM64; decide sandbox output retention; optional outside expert review; update the Claude Design Stage 2 frame when Phase 6 lands.
+- **Browser rule:** only device `b20aff57-a796-41ef-a9df-bb215c85ef4b` (this laptop, confirmed 2026-10-12). Never `3694a96c…` (other laptop). Ask when unsure.
+
+## Earlier (2026-10-12): Phases 0–4 done, all designed screens built
 | Area | Status |
 |---|---|
 | Phases 0–4 | ✅ All tickets closed (48). Phase 4 voice polish merged in PR #149 (GPU speech ~1 s, tech-word hints, `interview.conversation` v2, Stage 1 fallback questions, speech warm-up, failure categories in invocation log). |
