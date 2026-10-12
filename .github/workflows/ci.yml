@@ -105,6 +105,8 @@ jobs:
           python-version: "3.12"
       - name: Tenancy check (every tenant-owned table has tenant_id)
         run: python -I scripts/check_schema_tenancy.py
+      - name: Scenario lock check (published scenario versions never change)
+        run: python -I scripts/sandbox/lock-scenarios.py --check
       - name: Secret scan
         uses: gitleaks/gitleaks-action@v2
         env:

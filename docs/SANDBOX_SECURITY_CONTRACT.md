@@ -1,4 +1,4 @@
-# Sandbox worker security contract (P05-03) — v1.1, 2026-10-12 (updated to match the built code)
+# Sandbox worker security contract (P05-03) — v1.2, 2026-10-12 (black-box mode added in Phase 5 PR 2)
 
 Status: **Draft for owner review + isolation design review** (CLAUDE.md rule 5, ADR-0005, THREAT_MODEL TB6/TB7).
 Plan and owner decisions: `docs/PHASE5_SANDBOX_PLAN.md`. Machine-readable contracts: `docs/contracts/sandbox-job.v1.schema.json`, `docs/contracts/sandbox-result.v1.schema.json`.
@@ -53,6 +53,13 @@ Every job carries `tenantId`, `assessmentId`, `itemId`, `scenarioId` + `scenario
 
 Default limits approved by owner 2026-10-12; a scenario may tighten them, raising them needs owner OK.
 
+## 5b. Black-box test mode (.NET scenarios, PR 2)
+The three real .NET scenarios never load candidate code into the test process:
+- After the build, the worker starts the candidate's API **as uid 10001** (`docker exec -d`, `serve` command in the manifest); it listens on `127.0.0.1:5080` inside the run's own network namespace (still `--network none`).
+- The prebuilt black-box tests (`/opt/blackbox`, baked into the image, no reference to the candidate's project) run **as uid 10002** with their own `HOME`, `DOTNET_CLI_HOME` and `TMPDIR` under `/results`, a tmpfs owned by uid 10002 with mode `0700`. uid 10001 cannot read or write it, cannot signal or trace uid 10002's processes (different user, no capabilities), and the worker reads the results file as uid 10002.
+- Tests use fresh random data on every run, so hard-coded answers do not pass. The API's console output (`/work/server.log`, last 64 KB) is appended to the candidate's output so crashes can be debugged.
+- Unit-test style (in-process) grading remains only in the fixture scenario used by sandbox tests.
+
 ## 6. SQL tasks (D24: PostgreSQL only for pilot)
 - Per run: a new database container from the scenario image (`postgres:18` base; gVisor, 1 CPU, 512 MB, pids/nproc 128, read-only root with tmpfs data, no published ports) on a new `--internal` network with only the run container. Random one-time superuser password created by the worker, known only to the scenario harness.
 - The candidate's SQL runs as the low-privilege role `candidate` (no superuser: no `COPY ... PROGRAM`, no server file reads); psql backslash commands are refused at submission (§4).
@@ -73,7 +80,7 @@ Default limits approved by owner 2026-10-12; a scenario may tighten them, raisin
 `BuildFailed` / `TestsFailed` / `Timeout` / `MemoryLimit` / `OutputLimit` / `ProcessLimit` / `InvalidSubmission` are the candidate's outcome (shown with evidence). `ResultTampered` → NOT ASSESSED + HUMAN_REVIEW. `SandboxUnavailable` → NOT ASSESSED + free retake (D15). Never a silent fail.
 
 ## 9. Known residual risks (for isolation review)
-1. Candidate code runs in the same process as the scenario's unit tests, so it could try to fake results (e.g. rewrite the results file from a background thread). §7 catches extra/missing tests and exit-code mismatches but not a perfect forgery. Black-box tests from a separate process (API scenarios, P05-06) are stronger — use them where possible; the expert review must judge this.
+1. In-process (unit-test) grading can be faked by candidate code (e.g. rewriting the results file). Since PR 2 every published .NET scenario uses black-box mode (§5b), so this applies only to the internal fixture. SQL grading runs in a separate container from the candidate's SQL. Remaining black-box risk: a candidate can read the test project inside the image (tests are not secret) and could special-case test traffic; random data per run limits this. The expert review must judge it.
 2. Memory exhaustion inside a .NET test run sometimes ends as `TestsFailed` instead of `MemoryLimit` (the test host reports the crash). Either way nothing passes.
 3. What candidate code prints inside .NET tests is swallowed by the test runner, so the output cap is mainly hit by builds and SQL harnesses; the results file has its own 4 MB cap.
 4. Worker has container-runtime rights (root-equivalent on its host) — hence its own host, no inbound ports, no database credentials.

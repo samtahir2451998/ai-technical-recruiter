@@ -80,5 +80,11 @@ WSL2 Ubuntu 24.04 (`%USERPROFILE%\.wslconfig`: 4 GB, 4 CPUs, mirrored networking
    $env:AITR_SANDBOX_DOCKER = "wsl.exe -d Ubuntu-24.04 -u root -e docker"
    dotnet run --project src/backend/src/Aitr.SandboxWorker -- run
    ```
-4. Sandbox attack tests (real gVisor, ~4 min): `$env:AITR_SANDBOX_DOCKER = "wsl.exe -d Ubuntu-24.04 -u root -e docker"; dotnet test src/backend/tests/Aitr.SandboxWorker.Tests`.
+4. Live interview with coding tasks: start the AI service, API and website (see "AI service" and the session handoff), then the worker
+   (step 3). Stage 2 opens the Orders API and SQL tasks; "Run tests" goes API → worker → gVisor → signed result → screen.
+5. Scenario checks: `dotnet test src/backend/tests/Aitr.SandboxWorker.Tests --filter ScenarioTests` (starter must fail, reference must pass).
+   Benchmark: set `AITR_SANDBOX_BENCHMARK=3` and `AITR_SANDBOX_BENCHMARK_OUT=<file.md>` and run the `Benchmark_published_scenarios_repeatedly` test.
+6. New scenario version: add a new folder `src/sandbox/scenarios/<id>-v<n>/` (never edit a published one), rebuild images, then
+   `python -I scripts/sandbox/lock-scenarios.py --write` (CI runs `--check`).
+7. Sandbox attack tests (real gVisor, ~4 min): `$env:AITR_SANDBOX_DOCKER = "wsl.exe -d Ubuntu-24.04 -u root -e docker"; dotnet test src/backend/tests/Aitr.SandboxWorker.Tests`.
    Without `AITR_SANDBOX_DOCKER` (e.g. in CI) those tests are skipped; the rule/signing tests still run.

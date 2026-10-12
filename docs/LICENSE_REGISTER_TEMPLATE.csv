@@ -94,3 +94,6 @@ containerd,2.4.1,https://github.com/containerd/containerd,Apache-2.0,NA,OK,Sandb
 gVisor runsc,release-20261005.0,https://github.com/google/gvisor,Apache-2.0,NA,OK,Sandbox,2026-10-12,Signed apt repo; platform=kvm on WSL2 (systrap fails)
 .NET SDK container image,10.0.401 (sha256:e70cdb7f80b0348f5cb85f19a8f670fca061f033d57eed12fa003d58b0e06317),https://github.com/dotnet/dotnet-docker,MIT,NA,OK,Sandbox,2026-10-12,Base OS packages carry their own OSS licences
 PostgreSQL container image,18.6 (sha256:74935e72241653ca55e0414067e6d8763aceb8a810eb51b452253ec3dcfc4336),https://github.com/docker-library/postgres,PostgreSQL License,NA,OK,Sandbox,2026-10-12,Disposable per-run DB (D24)
+monaco-editor (frontend code editor),0.57.0,https://github.com/microsoft/monaco-editor,MIT,NA,OK,Frontend,2026-10-12,Bundled locally (no CDN); lazy-loaded on the coding screen only; core + C#/SQL highlighting
+dompurify (via monaco-editor),3.4.16 (npm override),https://github.com/cure53/DOMPurify,MPL-2.0 OR Apache-2.0,NA,OK (Apache-2.0 option),Frontend,2026-10-12,Override clears 2 low advisories in 3.4.15 (IN_PLACE mode; not used by Monaco)
+marked (via monaco-editor),14.0.0,https://github.com/markedjs/marked,MIT,NA,OK,Frontend,2026-10-12,Transitive dependency of monaco-editor

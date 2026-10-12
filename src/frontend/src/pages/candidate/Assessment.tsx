@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { CheckCircle2, Circle, Keyboard, ListChecks, Mic, PauseCircle, RotateCcw, Volume2, Wifi, WifiOff } from 'lucide-react';
 import { useCandidate } from '../../auth/candidateSession';
@@ -10,6 +10,9 @@ import { api, ApiError, type Assessment as AssessmentState, type AssessmentItem 
 import { cn } from '../../lib/cn';
 import { useAssessment } from './useAssessment';
 import { loadAnswerMode, saveAnswerMode, speak, stopSpeaking, useListener, VOICE, voiceSupported, type AnswerMode, type Transcript } from './useVoice';
+
+/** The coding screen (Monaco editor) loads only when a coding task opens. */
+const CodingArena = lazy(() => import('./CodingArena').then((m) => ({ default: m.CodingArena })));
 
 const stageNames: Record<number, { title: string; intro: string }> = {
   1: { title: 'Introduction interview', intro: 'A short conversation with the Interview Agent about your experience.' },
@@ -752,7 +755,18 @@ export function Assessment() {
       {!live && <p className="flex items-center gap-2 text-xs text-ink-muted"><WifiOff size={14} aria-hidden /> Live updates unavailable — checking every few seconds.</p>}
       <FormError message={error} />
 
-      {assessment.stage === 3 ? (
+      {assessment.stage === 2 && current?.scenario && answerable && !assessment.systemPaused ? (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <AgentChip agent="Interview Agent" activity="waiting while you code" state="waiting" />
+            <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-muted">Question {currentIndex} · Coding task</span>
+          </div>
+          <p className="text-[15px] font-medium">{current.question}</p>
+          <Suspense fallback={<p className="text-sm text-ink-muted" role="status">Loading the code editor…</p>}>
+            <CodingArena key={current.id} item={current} onAssessment={setAssessment} onError={setError} />
+          </Suspense>
+        </div>
+      ) : assessment.stage === 3 ? (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
           <div className="order-2 min-w-0 lg:order-1">
             <Stage2Work items={assessment.items.filter((i) => i.stage === 2)} followUps={stageItems} currentId={current?.id} />

@@ -9,7 +9,8 @@ const patterns = [
   [/\bAKIA[0-9A-Z]{16}\b/, 'AWS access key'],
   [/\bgh[pousr]_[A-Za-z0-9]{36,}\b/, 'GitHub token'],
   [/\bsk-[A-Za-z0-9]{20,}\b/, 'API secret key'],
-  [/(?:Password|Pwd)=[^;"'\s]+/i, 'connection-string password'],
+  // Connection strings put "Password=" after a ';' (Host=…;Password=…). Minified code such as `this._password=e` is not a secret.
+  [/(?:^|[;"'`])\s*(?:Password|Pwd)=[^;"'`\s]+/im, 'connection-string password'],
   [/\bVITE_(?!PUBLIC_)[A-Z0-9_]+/, 'non-public VITE_ variable'],
 ];
 

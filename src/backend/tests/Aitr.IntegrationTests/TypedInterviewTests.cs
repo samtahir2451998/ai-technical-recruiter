@@ -1,11 +1,15 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
 using System.Text.Json;
 using Aitr.IntegrationTests.Infrastructure;
 using Aitr.Modules.Assessments.Domain;
 using Aitr.Modules.Assessments.Engine;
 using Aitr.Modules.Audit;
+using Aitr.Modules.Execution.Endpoints;
 using Aitr.SharedKernel.Ai;
+using Aitr.SharedKernel.Execution;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -24,6 +28,32 @@ public sealed class TypedInterviewTests(PostgresFixture postgres)
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     static TypedInterviewTests() => InterviewWorker.RetryDelays = [TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(10)];
+
+    // Stand-in sandbox worker credentials (random per run; never real secrets).
+    private static readonly string WorkerToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+    private static readonly ECDsa WorkerKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+
+    private const string OrdersFile = "src/OrdersApi/OrderService.cs";
+    private const string FixedOrders = "namespace OrdersApi;\n\npublic sealed class OrderService(OrderStore store)\n{\n    // fixed version\n}\n";
+
+    private sealed record CodingFile(string Path, string Content, bool Editable);
+    private sealed record CodingTest(string Name, string Description, string Outcome);
+    private sealed record CodingRunDto(Guid RunId, bool Final, string Status, string? ExitReason, string Summary, List<CodingTest> Tests, string? Output);
+    private sealed record CodingDto(Guid ItemId, string Scenario, string Title, List<string> Instructions, List<CodingFile> Files, DateTimeOffset? SavedAt,
+        bool CanEdit, int RunsUsed, int MaxRuns, List<CodingRunDto> Runs);
+
+    private static object FilesBody(string path, string content) => new { files = new[] { new { path, content } } };
+
+    private static async Task<CodingDto> CodingAsync(HttpClient candidate, Guid itemId) =>
+        (await candidate.GetFromJsonAsync<CodingDto>($"/api/v1/candidate/assessment/items/{itemId}/coding", Json))!;
+
+    private static async Task<CodingDto> CodingCallAsync(HttpClient candidate, HttpMethod method, string path, object body)
+    {
+        using var request = new HttpRequestMessage(method, "/api/v1/candidate/assessment" + path) { Content = JsonContent.Create(body) };
+        using var response = await candidate.SendAsync(request);
+        Assert.True(response.IsSuccessStatusCode, path + " -> " + (int)response.StatusCode + " " + await response.Content.ReadAsStringAsync());
+        return (await response.Content.ReadFromJsonAsync<CodingDto>(Json))!;
+    }
 
     private sealed record WorkspaceRef(Guid TenantId);
     private sealed record Notice(string Key, string Version);
@@ -58,6 +88,11 @@ public sealed class TypedInterviewTests(PostgresFixture postgres)
             {
                 s.Replace(ServiceDescriptor.Singleton<IAiGateway>(ai));
                 s.Replace(ServiceDescriptor.Singleton<TimeProvider>(clock));
+                s.PostConfigure<SandboxOptions>(o =>
+                {
+                    o.WorkerTokenSha256 = SandboxHashing.Sha256Hex(WorkerToken);
+                    o.ResultKeys["k1"] = WorkerKey.ExportSubjectPublicKeyInfoPem();
+                });
             },
         };
         var owner = await api.SignUpAsync("o" + Guid.NewGuid().ToString("N")[..8] + "@acme.test", "Owner");
@@ -112,26 +147,20 @@ public sealed class TypedInterviewTests(PostgresFixture postgres)
 
         var view = await FinishStage1Async(candidate);
         Assert.Equal(("Stage2", 2), (view.State, view.Stage));
-        Assert.InRange(view.SecondsLeft!.Value, 890, 900);
+        Assert.InRange(view.SecondsLeft!.Value, 1790, 1800);
         Assert.DoesNotContain(view.Items, i => i.Stage == 2 && i.Status == "Waiting"); // future questions stay hidden
         Assert.Single(view.Items, i => i.Stage == 2);
 
-        // Stage 2: the second answer was pasted in (large paste) — the Integrity Agent hook makes it the first follow-up target.
-        var stage2 = new[]
-        {
-            "I would look at the logs and the database queries first, then add caching.",
-            "int SecondLargest(int[] a) {\n  var d = a.Distinct().OrderByDescending(x => x).ToArray();\n  return d.Length > 1 ? d[1] : throw new ArgumentException();\n}",
-            "SELECT customer_id, SUM(total) AS t FROM orders WHERE created_at > now() - interval '30 days' GROUP BY customer_id ORDER BY t DESC;",
-        };
-        for (var i = 0; i < 3; i++)
-        {
-            if (i == 1)
-            {
-                (await candidate.PostAsJsonAsync("/api/v1/candidate/assessment/events", new { kind = "paste", value = 900, itemId = view.CurrentItemId })).EnsureSuccessStatusCode();
-            }
-            (await candidate.PatchAsJsonAsync($"/api/v1/candidate/assessment/items/{view.CurrentItemId}/draft", new { text = "draft" })).EnsureSuccessStatusCode();
-            view = await AnswerAsync(candidate, view.CurrentItemId!.Value, stage2[i]);
-        }
+        // Stage 2: a typed question, then two sandbox coding tasks. The Orders fix was pasted in (large paste) — the Integrity Agent hook
+        // makes it the first follow-up target.
+        (await candidate.PatchAsJsonAsync($"/api/v1/candidate/assessment/items/{view.CurrentItemId}/draft", new { text = "draft" })).EnsureSuccessStatusCode();
+        view = await AnswerAsync(candidate, view.CurrentItemId!.Value, "I would look at the logs and the database queries first, then add caching.");
+        Assert.Equal("orders-api-bugfix@1", view.Current.Scenario);
+        (await candidate.PostAsJsonAsync("/api/v1/candidate/assessment/events", new { kind = "paste", value = 900, itemId = view.CurrentItemId })).EnsureSuccessStatusCode();
+        view = await PostAsync(candidate, $"/items/{view.CurrentItemId}/coding/submit", FilesBody(OrdersFile, FixedOrders));
+        Assert.Equal("sql-weekly-report@1", view.Current.Scenario);
+        view = await PostAsync(candidate, $"/items/{view.CurrentItemId}/coding/submit",
+            FilesBody("answer.sql", "CREATE INDEX ON public.orders (created_at);\nCREATE VIEW public.answer AS SELECT 1 AS customer_id, 2 AS total;"));
 
         // Stage 3: two follow-ups about the candidate's own answers, numbered L1, L2… for exact citations.
         Assert.Equal("Stage3", view.State);
@@ -148,8 +177,8 @@ public sealed class TypedInterviewTests(PostgresFixture postgres)
 
         var followUps = s.Ai.Calls.Where(c => c.PromptId == "interview.follow_up").Select(c => c.Variables["code"]).ToList();
         Assert.Equal(2, followUps.Count);
-        Assert.Contains(followUps, code => code.StartsWith("L1 int SecondLargest", StringComparison.Ordinal)); // numbered lines
-        Assert.StartsWith("Your answer to: Write a C# method", questionsAskedAbout[0], StringComparison.Ordinal); // pasted answer asked first
+        Assert.Contains(followUps, code => code.StartsWith("L1 // File: src/OrdersApi/OrderService.cs", StringComparison.Ordinal)); // numbered lines
+        Assert.StartsWith("Your answer to: Coding task: fix the Orders API", questionsAskedAbout[0], StringComparison.Ordinal); // pasted answer asked first
 
         await using var db = PostgresFixture.CreateContext(s.Cs, s.Tenant);
         Assert.Single(await db.Set<CandidateClaim>().ToListAsync(), c => c.Status == "Unverified"); // listed in the background after Stage 1
@@ -191,7 +220,7 @@ public sealed class TypedInterviewTests(PostgresFixture postgres)
         var view = await FinishStage1Async(candidate);
         var stage2Item = view.CurrentItemId!.Value;
 
-        s.Clock.Advance(TimeSpan.FromMinutes(15) + TimeSpan.FromSeconds(6));
+        s.Clock.Advance(TimeSpan.FromMinutes(30) + TimeSpan.FromSeconds(6));
         var late = await candidate.PostAsJsonAsync($"/api/v1/candidate/assessment/items/{stage2Item}/answer", new { text = "too late" });
         Assert.Equal(HttpStatusCode.Conflict, late.StatusCode);
 
@@ -316,5 +345,77 @@ public sealed class TypedInterviewTests(PostgresFixture postgres)
         var after = await GetAsync(candidate);
         Assert.Equal(view.CurrentItemId, after.CurrentItemId);
         Assert.Null(after.Current.Answer);
+    }
+
+    /// <summary>
+    /// P05-02: a coding task end to end with a stand-in sandbox worker — only editable files, autosave, one run at a time, signed result shown
+    /// with plain test names, submit, the last saved code run when time runs out, and no access to another candidate's task.
+    /// </summary>
+    [Fact]
+    public async Task Coding_tasks_save_run_in_the_sandbox_show_results_submit_and_keep_saved_code_when_time_runs_out()
+    {
+        using var s = await StartAsync();
+        using var candidate = await CandidateAsync(s);
+        var view = await FinishStage1Async(candidate);
+        view = await AnswerAsync(candidate, view.CurrentItemId!.Value, "Measure first, then fix the slowest query.");
+        var orders = view.Current;
+
+        var coding = await CodingAsync(candidate, orders.Id);
+        Assert.True(coding.CanEdit);
+        Assert.Equal([OrdersFile], coding.Files.Where(f => f.Editable).Select(f => f.Path));
+        Assert.Contains(coding.Files, f => f.Path == "src/OrdersApi/Program.cs" && !f.Editable);
+        Assert.DoesNotContain(coding.Files, f => f.Content.Contains("Reference solution", StringComparison.Ordinal)); // never embedded
+
+        using (var readOnly = new HttpRequestMessage(HttpMethod.Put, $"/api/v1/candidate/assessment/items/{orders.Id}/coding") { Content = JsonContent.Create(FilesBody("src/OrdersApi/Program.cs", "hacked")) })
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, (await candidate.SendAsync(readOnly)).StatusCode);
+        }
+        Assert.Equal(HttpStatusCode.Conflict, (await candidate.PostAsJsonAsync($"/api/v1/candidate/assessment/items/{orders.Id}/answer", new { text = "typed code" })).StatusCode);
+
+        coding = await CodingCallAsync(candidate, HttpMethod.Put, $"/items/{orders.Id}/coding", FilesBody(OrdersFile, FixedOrders));
+        Assert.NotNull(coding.SavedAt);
+        Assert.Equal(FixedOrders, coding.Files.Single(f => f.Path == OrdersFile).Content);
+        coding = await CodingCallAsync(candidate, HttpMethod.Post, $"/items/{orders.Id}/coding/run", FilesBody(OrdersFile, FixedOrders));
+        Assert.Equal(("Queued", 1), (coding.Runs[0].Status, coding.RunsUsed));
+        Assert.Equal(HttpStatusCode.Conflict, (await candidate.PostAsJsonAsync($"/api/v1/candidate/assessment/items/{orders.Id}/coding/run", FilesBody(OrdersFile, FixedOrders + "// v2"))).StatusCode);
+
+        // The sandbox worker takes the job and returns a signed result.
+        using var worker = s.Api.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        worker.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", WorkerToken);
+        var job = (await (await worker.PostAsync("/internal/sandbox/v1/claim", null)).Content.ReadFromJsonAsync<SandboxJob>(SandboxJson.Options))!;
+        Assert.Equal((orders.Id, "orders-api-bugfix", FixedOrders), (job.ItemId, job.ScenarioId, Assert.Single(job.Files).Content));
+        var names = coding.Runs[0].Tests.Select(t => t.Name).ToList();
+        var result = new SandboxResult(SandboxResult.Version1, job.JobId, job.TenantId, job.AssessmentId, job.ItemId, job.ScenarioId, job.ScenarioVersion,
+            "sha256:" + new string('b', 64), SandboxIsolation.Gvisor, job.SubmissionSha256, SandboxHashing.FileHashes(job.Files), SandboxExitReasons.Completed,
+            names.Select(n => new SandboxTestOutcome(n, SandboxTestOutcomes.Passed)).ToList(), new SandboxDurations(1, 1, 2), SandboxHashing.Sha256Hex("ok"), false,
+            DateTimeOffset.UtcNow);
+        (await worker.PostAsJsonAsync($"/internal/sandbox/v1/runs/{job.JobId}/result", SandboxResultSigning.Sign(result, "ok", WorkerKey, "k1"), SandboxJson.Options)).EnsureSuccessStatusCode();
+
+        coding = await CodingAsync(candidate, orders.Id);
+        Assert.Equal(("Completed", "All 4 tests passed."), (coding.Runs[0].Status, coding.Runs[0].Summary));
+        Assert.Contains(coding.Runs[0].Tests, t => t.Description == "A missing order returns 404, not a server error" && t.Outcome == "Passed");
+
+        view = await PostAsync(candidate, $"/items/{orders.Id}/coding/submit", FilesBody(OrdersFile, FixedOrders));
+        var submitted = view.Items.Single(i => i.Id == orders.Id);
+        Assert.Equal("Answered", submitted.Status);
+        Assert.StartsWith("// File: src/OrdersApi/OrderService.cs", submitted.Answer, StringComparison.Ordinal);
+        Assert.False((await CodingAsync(candidate, orders.Id)).CanEdit);
+
+        // Time runs out on the SQL task: its last saved code still goes to the sandbox and is kept as the answer.
+        var sql = view.Current;
+        await CodingCallAsync(candidate, HttpMethod.Put, $"/items/{sql.Id}/coding", FilesBody("answer.sql", "CREATE VIEW public.answer AS SELECT 1 AS customer_id, 1 AS total;"));
+        s.Clock.Advance(TimeSpan.FromMinutes(31));
+        view = await GetAsync(candidate);
+        var timedOut = view.Items.Single(i => i.Id == sql.Id);
+        Assert.Equal("TimedOut", timedOut.Status);
+        Assert.Contains("last saved code was run", timedOut.Note, StringComparison.Ordinal);
+        Assert.StartsWith("-- File: answer.sql", timedOut.Answer, StringComparison.Ordinal);
+        await using (var db = PostgresFixture.CreateContext(s.Cs, s.Tenant))
+        {
+            Assert.True(await db.Set<CodingRun>().AnyAsync(r => r.ItemId == sql.Id && r.IsFinal));
+        }
+
+        using var other = await CandidateAsync(s);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/api/v1/candidate/assessment/items/{orders.Id}/coding")).StatusCode);
     }
 }

@@ -1,24 +1,50 @@
-# Session handoff — updated 2026-10-12 (read the "CURRENT" section first; older notes below are history)
+# Session handoff — updated 2026-10-12 evening (read the "CURRENT" section first; older notes below are history)
 
 Start a new Claude Code session in this folder and say: **"Continue from docs/SESSION_HANDOFF.md"**.
 
-## CURRENT (2026-10-12): Phases 0–4 done, all designed screens built → next is Phase 5
+## CURRENT (2026-10-12 evening): PHASE 5 DONE → next is Phase 6
+- Phase 5 closed: PR #151 (sandbox engine) + PR #152 (scenarios, coding screen, review pack) merged; P05-11 signed off by the owner (Usama Tahir) in chat 2026-10-12 — independent expert review still **pending** (recommended before the first paying customer).
+- **Next session:** start Phase 6 (Agent Arena, Coding Agent in the Stage 2 right column). First read `docs/PHASES_90_DAYS.md` P06 and the Phase 6 prompts; plan in 2 PRs (owner preference: few PRs, save CI minutes).
+- **Owner to-dos (not blocking Phase 6):** create Oracle Cloud Always Free account (region Dubai or Mumbai) for the worker test on ARM64; decide sandbox output retention; optional outside expert review; update the Claude Design Stage 2 frame when Phase 6 lands.
+- **Browser rule:** only device `b20aff57-a796-41ef-a9df-bb215c85ef4b` (this laptop, confirmed 2026-10-12). Never `3694a96c…` (other laptop). Ask when unsure.
+
+## Earlier (2026-10-12): Phases 0–4 done, all designed screens built
 | Area | Status |
 |---|---|
 | Phases 0–4 | ✅ All tickets closed (48). Phase 4 voice polish merged in PR #149 (GPU speech ~1 s, tech-word hints, `interview.conversation` v2, Stage 1 fallback questions, speech warm-up, failure categories in invocation log). |
 | UI design-match pass | ✅ Every Claude Design screen built (V3A A1–A12, V3B B1–B11, V3C C1–C6, Version 2 steps 1–9 + auto-pause, landing + 6 public pages). Real data where APIs exist; other screens show labelled sample data (`src/frontend/src/demo/*`, PageHeader `sample="Phase N"`) until their phase. Live interview never shows sample data. Dev-only previews: `/preview/interview` (full A6/A7 + Stage 2 arena + auto-pause), `/preview/platform/*`. Portals load on demand (first JS 329 KB). Branch `ui-design-match` → PR (see git log). |
-| Phase 5 | 🟡 PR 1 (sandbox engine) built — see progress below; PR 2 next. Original note: 11 open tickets (P05-01..11): scenario catalog, Monaco workspace, **hardened sandbox worker (P05-03 security contract first)**, isolated .NET build/test runner, disposable PostgreSQL DB for SQL tasks (D24), scenarios, artifact hashing, abuse/limit negative tests, expert review. |
+| Phase 5 | 🟡 PR 1 merged (#151); PR 2 built + tested — see progress below. Original note: 11 open tickets (P05-01..11): scenario catalog, Monaco workspace, **hardened sandbox worker (P05-03 security contract first)**, isolated .NET build/test runner, disposable PostgreSQL DB for SQL tasks (D24), scenarios, artifact hashing, abuse/limit negative tests, expert review. |
 | Open issues | 61 (P5 11, P6 10, P7 13, P8 10, P9 7, P10 6, P11 4) |
 
 ### Phase 5 progress (2026-10-12) — owner: **Phase 5 in 2 PRs only**
-- **PR 1 — sandbox engine (P05-03, 04, 05, 09, 10): built + tested**, branch `p05-sandbox-plan` (see PR link in git log).
+- **PR 1 — sandbox engine (P05-03, 04, 05, 09, 10): MERGED** (PR #151, 2026-10-12; issues #50 #51 #52 #56 #57 closed). Live-checked: worker endpoints, real container flags, cleanup, worker to API over HTTPS (dev cert now trusted). Worker key/token in `%USERPROFILE%\.aitr-sandbox`; API user secrets set.
   - Owner approved Option A (WSL2 Ubuntu 24.04 + Docker Engine 29.9.0 + gVisor 20261005.0, all free), D24 PostgreSQL only, limits 1 core / 1 GB / 60 s + 60 s / 1 MB.
   - Contract `docs/SANDBOX_SECURITY_CONTRACT.md` v1.1; JSON contracts `docs/contracts/`; ADR-0005 accepted for local build.
   - Code: SharedKernel `Execution/*` (rules, hashing, ECDSA signing), Execution module (`app.sandbox_runs` + RLS + `app.sandbox_claim` / `app.sandbox_reject_result`, internal endpoints `/internal/sandbox/v1/*` with bearer token), `src/backend/src/Aitr.SandboxWorker` (runner, SQL throw-away DB), fixture scenarios `src/sandbox/scenarios/`, `scripts/sandbox/build-images.sh`. Migration `SandboxRuns` applied to aitr_dev.
   - Tests: backend integration 58/58, architecture 17/17, sandbox 26/26 on real gVisor (10 of them skip in CI). Setup steps: `docs/LOCAL_SETUP.md` "Sandbox".
   - WSL gotchas: use `wsl.exe -d Ubuntu-24.04 -u root -e docker` (`-e` = no shell; `--` splits args at `;`); gVisor needs `--platform=kvm`; `--pids-limit` not enforced in gVisor → `--ulimit nproc`; gVisor skips Docker DNS → `--add-host db:<ip>`; log driver `none`.
-  - Open: worker key/token not yet created for the dev API (LOCAL_SETUP step 2); output stored as capped text, no retention purge (DATA_CLASSIFICATION gap); expert isolation review.
-- **PR 2 — next:** P05-01 scenario catalog, P05-02 Monaco editor (Stage 2 arena design) + submit endpoint using `ISandboxRuns`, P05-06/07/08 real scenarios (.NET API bug fix with black-box tests, SQL performance, security/concurrency), P05-11 expert review pack, live end-to-end (API + worker + editor).
+  - Open: output stored as capped text, no retention purge (DATA_CLASSIFICATION gap); expert isolation review.
+- **PR 2 — scenarios, coding screen, review pack (P05-01, 02, 06, 07, 08, 11): built + tested**, branch `p05-scenarios-editor` (PR link in git log).
+  - Scenarios (`src/sandbox/scenarios/*-v1`): orders-api-bugfix, notes-access-fix, tickets-concurrency-fix (black-box HTTP tests as uid 10002, contract §5b), sql-weekly-report. Locked in `catalog.lock.json` (CI `lock-scenarios.py --check`). Build images: `wsl -d Ubuntu-24.04 -u root -- sh scripts/sandbox/build-images.sh`.
+  - Interview content `2026-10-12-draft-c`: Stage 2 = S2-01 typed + Orders task + SQL task, 30 min. Endpoints `/api/v1/candidate/assessment/items/{id}/coding` (GET/PUT, `/run`, `/submit`); tables `coding_workspaces`, `coding_runs` (migration `CodingTasks`, applied to aitr_dev).
+  - Frontend: `pages/candidate/CodingArena.tsx` + `components/code/CodeEditor.tsx` (monaco-editor 0.57.0 MIT, lazy chunk ~700 KB gz; dompurify override 3.4.16). `_headers`: style-src 'unsafe-inline' (Monaco), camera/microphone=(self) (voice needed it).
+  - Live E2E 2026-10-12 in the owner's laptop Chrome (device b20aff57): Orders 4/4 (18 s), SQL starter 4/5 then fix 5/5 (11 s), Stage 3, completed.
+  - Review pack: `docs/reviews/P05-11_SANDBOX_AND_SCENARIO_REVIEW_PACK.md` (needs a human sign-off before real candidates).
+  - Claude Design: Stage 2 frame still shows the "Coding Agent plan" column; built screen shows the task brief until Phase 6 (note in UI_BLUEPRINT §3.5).
+- **After Phase 5:** owner sign-off on the review pack; Oracle Always Free test (owner creates the account; images rebuilt for ARM64); then Phase 6.
+
+### Phase 11 deployment plan (owner approved 2026-10-12: D36, D37, ADR-0011)
+| Part | Where | Approx. cost |
+|---|---|---|
+| Website | Cloudflare | free |
+| API + PostgreSQL | Railway | ~PKR 6,000-11,000/month |
+| Sandbox worker | Oracle Cloud Always Free (Docker + gVisor; laptop as demo backup) | free |
+| AI questions | Claude Haiku 5.5 or Qwen3.8 Flash API (benchmark both) | ~PKR 1/interview |
+| Speech to text | Groq Whisper API | ~PKR 6/interview |
+| Agent voice / email / payments | browser / SMTP2GO / Paddle | free / free / per sale |
+
+Railway cannot run the worker (no Docker access) and has no GPUs; owner rejected a GPU server on cost. This docs change sits on local branch
+`docs-phase11-hosting` (not pushed): push it together with Phase 5 PR 2 to save CI minutes.
 
 ### Before coding Phase 5 (binding)
 - Sandbox needs **owner approval before installing anything** (Docker / gVisor-like isolation / microVM). First produce a short plan: options, licences (verify, don't assume), isolation design (no network, no Docker socket in the app, non-root, read-only root FS, CPU/memory/pids/time limits, ephemeral storage, output limits), escalation for isolation review (CLAUDE.md rule 5, ADR-0005, THREAT_MODEL TB6).

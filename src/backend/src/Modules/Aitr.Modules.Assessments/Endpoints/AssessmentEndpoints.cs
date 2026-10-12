@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Aitr.Modules.Assessments.Endpoints;
 
 public sealed record AssessmentItemView(Guid Id, int Stage, string Kind, string Status, string? Question, string? About, bool ByAgent,
-    string? Answer, string? Draft, DateTimeOffset? DraftSavedAt, string? Note, bool WrittenAnswer = false);
+    string? Answer, string? Draft, DateTimeOffset? DraftSavedAt, string? Note, bool WrittenAnswer = false, string? Scenario = null);
 
 public sealed record AssessmentView(
     bool Started,
@@ -41,7 +41,7 @@ public sealed record EventBody(string Kind, int Value, Guid? ItemId);
 /// so the candidate cookie and invitation checks already ran and the tenant scope is set. Every change runs under the session lock,
 /// then the state machine decides what comes next.
 /// </summary>
-internal static class AssessmentEndpoints
+internal static partial class AssessmentEndpoints
 {
     public const int MaxTextChars = 20_000;
     public const int MaxEventsPerSession = 1_000;
@@ -56,6 +56,7 @@ internal static class AssessmentEndpoints
         g.MapPost("/items/{itemId:guid}/skip", SkipAsync).WithSummary("Skip the open question (also stops one being written).");
         g.MapPost("/resume", ResumeAsync).WithSummary("Continue after a technical pause; the timer gets the paused time back.");
         g.MapPost("/events", EventAsync).WithSummary("Integrity hooks: focus lost/returned and paste size (no content).");
+        MapCoding(g);
         g.MapPost("/items/{itemId:guid}/transcribe", TranscribeAsync)
             .WithSummary("P04-06: speak an answer — audio in, text out (with confidence). The audio is never stored; the candidate edits and submits the text.");
     }
@@ -80,32 +81,49 @@ internal static class AssessmentEndpoints
             items.Where(i => i.Status is ItemStatus.Open or ItemStatus.Generating).OrderBy(i => i.Ordinal).FirstOrDefault()?.Id,
             items.Where(i => i.Status != ItemStatus.Waiting).OrderBy(i => i.Ordinal) // future questions stay hidden
                 .Select(i => new AssessmentItemView(i.Id, i.Stage, i.Kind, i.Status, i.Question, i.About, i.Kind != ItemKind.Fixed,
-                    i.Answer, i.Draft, i.DraftSavedAt, i.Note, InterviewContent.IsWrittenAnswer(i.ContentKey))).ToList(),
+                    i.Answer, i.Draft, i.DraftSavedAt, i.Note, InterviewContent.IsWrittenAnswer(i.ContentKey), InterviewContent.ScenarioOf(i.ContentKey)?.Key)).ToList(),
             s.RoleTitle, s.ContentVersion, s.CandidateName, s.CompanyName);
 
-    /// <summary>Applies one change under the session lock, moves the state machine on, saves, queues AI questions and notifies.</summary>
+    /// <summary>Result of <see cref="MutateCoreAsync"/>: the saved state (null = no assessment) and the change's problem, if any.</summary>
+    private sealed record Mutation(Loaded? Loaded, ProblemHttpResult? Problem, DateTimeOffset Now);
+
     private static async Task<Results<Ok<AssessmentView>, NotFound, ProblemHttpResult>> MutateAsync(
         RequestContext request, DbContext db, SessionLocks locks, GenerationQueue queue, AssessmentNotifier notifier, IAuditLog audit,
-        TimeProvider clock, Func<Loaded, DateTimeOffset, ProblemHttpResult?> change, bool notifyOthers = true)
+        TimeProvider clock, CodingSupport coding, Func<Loaded, DateTimeOffset, ProblemHttpResult?> change, bool notifyOthers = true)
+    {
+        var m = await MutateCoreAsync(request, db, locks, queue, notifier, audit, clock, coding, (l, n) => Task.FromResult(change(l, n)), notifyOthers);
+        if (m.Loaded is null)
+        {
+            return TypedResults.NotFound();
+        }
+        return m.Problem is not null ? m.Problem : TypedResults.Ok(View(m.Loaded.Session, m.Loaded.Items, m.Now));
+    }
+
+    /// <summary>
+    /// Applies one change under the session lock, moves the state machine on, runs the last saved code of coding tasks whose time ran
+    /// out, saves, queues AI questions and notifies.
+    /// </summary>
+    private static async Task<Mutation> MutateCoreAsync(
+        RequestContext request, DbContext db, SessionLocks locks, GenerationQueue queue, AssessmentNotifier notifier, IAuditLog audit,
+        TimeProvider clock, CodingSupport coding, Func<Loaded, DateTimeOffset, Task<ProblemHttpResult?>> change, bool notifyOthers = true)
     {
         var access = request.Candidate!;
         var probe = await LoadAsync(db, access.InvitationId, track: false);
         if (probe is null)
         {
-            return TypedResults.NotFound();
+            return new Mutation(null, null, clock.GetUtcNow());
         }
-        Loaded loaded;
-        ProblemHttpResult? problem;
         using (await locks.AcquireAsync(probe.Session.Id))
         {
             db.ChangeTracker.Clear();
-            loaded = (await LoadAsync(db, access.InvitationId, track: true))!;
+            var loaded = (await LoadAsync(db, access.InvitationId, track: true))!;
             var now = clock.GetUtcNow();
             var wasCompleted = loaded.Session.State == SessionState.Completed;
             var largePaste = await AssessmentQueries.LargePasteItemsAsync(db, loaded.Session.Id);
             var before = SessionEngine.Advance(loaded.Session, loaded.Items, now, largePaste); // apply any deadline that passed before acting
-            problem = change(loaded, now);
+            var problem = await change(loaded, now);
             var after = SessionEngine.Advance(loaded.Session, loaded.Items, now, largePaste);
+            await coding.FinalizeTimedOutAsync(loaded.Session, loaded.Items, now);
             db.AddRange(loaded.Items.Where(i => db.Entry(i).State == EntityState.Detached)); // items created by either step
             if (!wasCompleted && loaded.Session.State == SessionState.Completed)
             {
@@ -125,16 +143,12 @@ internal static class AssessmentEndpoints
             {
                 await notifier.ChangedAsync(access.InvitationId); // e.g. a second tab, or the timer moving the stage on
             }
-            if (problem is null)
-            {
-                return TypedResults.Ok(View(loaded.Session, loaded.Items, now));
-            }
+            return new Mutation(loaded, problem, now);
         }
-        return problem;
     }
 
     private static async Task<Results<Ok<AssessmentView>, NotFound, ProblemHttpResult>> GetAsync(RequestContext request, DbContext db,
-        ICandidateInvitations invitations, SessionLocks locks, GenerationQueue queue, AssessmentNotifier notifier, IAuditLog audit, TimeProvider clock)
+        ICandidateInvitations invitations, SessionLocks locks, GenerationQueue queue, AssessmentNotifier notifier, IAuditLog audit, TimeProvider clock, CodingSupport coding)
     {
         var access = request.Candidate!;
         if (!await db.Set<AssessmentSession>().AnyAsync(s => s.InvitationId == access.InvitationId))
@@ -145,7 +159,7 @@ internal static class AssessmentEndpoints
                 (int)InterviewContent.Stage2Duration.TotalMinutes, null, [], info?.RoleTitle ?? string.Empty, InterviewContent.Version));
         }
         // Reading also applies a passed deadline and re-queues questions still being written after a restart (P04-10).
-        return await MutateAsync(request, db, locks, queue, notifier, audit, clock, (_, _) => null);
+        return await MutateAsync(request, db, locks, queue, notifier, audit, clock, coding, (_, _) => null);
     }
 
     private static async Task<Results<Ok<AssessmentView>, ProblemHttpResult>> StartAsync(
@@ -214,14 +228,14 @@ internal static class AssessmentEndpoints
     }
 
     private static Task<Results<Ok<AssessmentView>, NotFound, ProblemHttpResult>> DraftAsync(Guid itemId, TextBody body, RequestContext request,
-        DbContext db, SessionLocks locks, GenerationQueue queue, AssessmentNotifier notifier, IAuditLog audit, TimeProvider clock) =>
-        MutateAsync(request, db, locks, queue, notifier, audit, clock, (loaded, now) =>
+        DbContext db, SessionLocks locks, GenerationQueue queue, AssessmentNotifier notifier, IAuditLog audit, TimeProvider clock, CodingSupport coding) =>
+        MutateAsync(request, db, locks, queue, notifier, audit, clock, coding, (loaded, now) =>
         {
             if ((body.Text ?? string.Empty).Length > MaxTextChars)
             {
                 return TypedResults.Problem($"Answers can be up to {MaxTextChars:N0} characters.", statusCode: StatusCodes.Status400BadRequest);
             }
-            var problem = CheckCurrent(loaded, itemId, now, allowGenerating: false, out var item);
+            var problem = CheckCurrent(loaded, itemId, now, allowGenerating: false, out var item) ?? NotForCoding(item);
             if (problem is not null)
             {
                 return problem;
@@ -232,15 +246,15 @@ internal static class AssessmentEndpoints
         }, notifyOthers: false); // the typing tab already has its own text
 
     private static Task<Results<Ok<AssessmentView>, NotFound, ProblemHttpResult>> AnswerAsync(Guid itemId, TextBody body, RequestContext request,
-        DbContext db, SessionLocks locks, GenerationQueue queue, AssessmentNotifier notifier, IAuditLog audit, TimeProvider clock) =>
-        MutateAsync(request, db, locks, queue, notifier, audit, clock, (loaded, now) =>
+        DbContext db, SessionLocks locks, GenerationQueue queue, AssessmentNotifier notifier, IAuditLog audit, TimeProvider clock, CodingSupport coding) =>
+        MutateAsync(request, db, locks, queue, notifier, audit, clock, coding, (loaded, now) =>
         {
             var text = (body.Text ?? string.Empty).Trim();
             if (text.Length == 0 || text.Length > MaxTextChars)
             {
                 return TypedResults.Problem($"Write an answer (up to {MaxTextChars:N0} characters), or skip the question.", statusCode: StatusCodes.Status400BadRequest);
             }
-            var problem = CheckCurrent(loaded, itemId, now, allowGenerating: false, out var item); // a timed-out item is no longer current
+            var problem = CheckCurrent(loaded, itemId, now, allowGenerating: false, out var item) ?? NotForCoding(item); // a timed-out item is no longer current
             if (problem is not null)
             {
                 return problem;
@@ -253,8 +267,8 @@ internal static class AssessmentEndpoints
         });
 
     private static Task<Results<Ok<AssessmentView>, NotFound, ProblemHttpResult>> SkipAsync(Guid itemId, RequestContext request,
-        DbContext db, SessionLocks locks, GenerationQueue queue, AssessmentNotifier notifier, IAuditLog audit, TimeProvider clock) =>
-        MutateAsync(request, db, locks, queue, notifier, audit, clock, (loaded, now) =>
+        DbContext db, SessionLocks locks, GenerationQueue queue, AssessmentNotifier notifier, IAuditLog audit, TimeProvider clock, CodingSupport coding) =>
+        MutateAsync(request, db, locks, queue, notifier, audit, clock, coding, (loaded, now) =>
         {
             var problem = CheckCurrent(loaded, itemId, now, allowGenerating: true, out var item);
             if (problem is not null)
@@ -269,8 +283,8 @@ internal static class AssessmentEndpoints
         });
 
     private static Task<Results<Ok<AssessmentView>, NotFound, ProblemHttpResult>> ResumeAsync(RequestContext request,
-        DbContext db, SessionLocks locks, GenerationQueue queue, AssessmentNotifier notifier, IAuditLog audit, TimeProvider clock) =>
-        MutateAsync(request, db, locks, queue, notifier, audit, clock, (loaded, now) =>
+        DbContext db, SessionLocks locks, GenerationQueue queue, AssessmentNotifier notifier, IAuditLog audit, TimeProvider clock, CodingSupport coding) =>
+        MutateAsync(request, db, locks, queue, notifier, audit, clock, coding, (loaded, now) =>
         {
             if (loaded.Session.SystemPausedAt is not null)
             {

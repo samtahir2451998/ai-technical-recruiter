@@ -194,3 +194,30 @@ public sealed class ModelInvocation : TenantOwnedEntity
 
     public DateTimeOffset OccurredAt { get; init; }
 }
+
+/// <summary>Phase 5 coding task: the candidate's latest saved files (editable files only, JSON). One row per coding item.</summary>
+public sealed class CodingWorkspace : TenantOwnedEntity
+{
+    public Guid SessionId { get; init; }
+
+    public Guid ItemId { get; init; }
+
+    public string FilesJson { get; set; } = "[]";
+
+    public DateTimeOffset SavedAt { get; set; }
+}
+
+/// <summary>A sandbox run the candidate started for a coding item (Run tests), or the final run when the task was submitted or time ran out.</summary>
+public sealed class CodingRun : TenantOwnedEntity
+{
+    public Guid SessionId { get; init; }
+
+    public Guid ItemId { get; init; }
+
+    /// <summary>The Execution module's sandbox run (same files → same run).</summary>
+    public Guid RunId { get; init; }
+
+    public DateTimeOffset RequestedAt { get; init; }
+
+    public bool IsFinal { get; set; }
+}

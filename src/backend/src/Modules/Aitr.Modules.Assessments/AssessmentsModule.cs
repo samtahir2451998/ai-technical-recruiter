@@ -22,6 +22,7 @@ public static class AssessmentsModule
         services.AddSingleton<AssessmentNotifier>();
         services.AddHostedService<InterviewWorker>();
         services.AddScoped<IAssessmentStatusQuery, AssessmentStatusQuery>();
+        services.AddScoped<CodingSupport>();
         return services;
     }
 

@@ -26,3 +26,12 @@
 - Code: shared sandbox contracts (rules, hashing, ECDSA signing), Execution module (`app.sandbox_runs` + RLS + two SECURITY DEFINER functions, internal worker endpoints), `Aitr.SandboxWorker` (.NET build/test runner and throw-away PostgreSQL per run), two fixture scenarios, `scripts/sandbox/build-images.sh`.
 - Tests: rules/signing/judge (CI), API queue/token/signature/tenant/lease (CI, PostgreSQL), real gVisor abuse suite (local only).
 - Open: output stored as capped text (not redacted refs) and no retention purge yet (DATA_CLASSIFICATION gap); expert isolation review (P05-11).
+
+## 2026-10-12: Phase 5 PR 2 — scenarios, coding screen, review pack (P05-01, 02, 06, 07, 08, 11)
+- Four original scenarios: Orders API bug fix, Notes API access control, Tickets API concurrency (all graded by black-box HTTP tests run as a separate user), SQL weekly report performance (fresh PostgreSQL 18 per run).
+- Scenario catalog embedded in the API (no reference solutions, tests or seed data embedded); versions locked by `catalog.lock.json` + CI check.
+- Interview content `2026-10-12-draft-c`: Stage 2 = one typed question + two coding tasks, 30 minutes; autosave, Run tests (15 per task), Submit, last saved code run automatically at time-out.
+- Coding screen with Monaco 0.57.0 (MIT, loaded only on that screen); CSP allows inline styles for it; camera/microphone now allowed for the site (voice interview needed it).
+- Live end-to-end test in Chrome (owner laptop): invite → Stage 1 (local AI) → both coding tasks run in gVisor → Stage 3 → completed.
+- P05-11 review pack + deterministic benchmark (`docs/reviews/P05-11_SANDBOX_AND_SCENARIO_REVIEW_PACK.md`). Expert sign-off still required.
+- Phase 11 hosting decisions recorded (D36 hosted AI APIs, D37 Cloudflare + Railway + Oracle Always Free worker).

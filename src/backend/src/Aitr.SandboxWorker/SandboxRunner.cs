@@ -125,7 +125,7 @@ internal sealed class SandboxRunner(DockerCli docker, ScenarioCatalog catalog, R
             if (manifest.Build is { Count: > 0 } build)
             {
                 var sw = Stopwatch.StartNew();
-                var built = await ExecAsync(run, build, limits.BuildSeconds, budget - output.Length, ct);
+                var built = await ExecAsync(run, build, RunUser, [], limits.BuildSeconds, budget - output.Length, ct);
                 buildMs = sw.ElapsedMilliseconds;
                 output.Append(built.Output);
                 if (Failure(built) is { } failure)
@@ -134,8 +134,25 @@ internal sealed class SandboxRunner(DockerCli docker, ScenarioCatalog catalog, R
                 }
             }
 
+            if (manifest.Serve is { Count: > 0 } serve &&
+                (await docker.RunAsync(["exec", "-d", "-u", RunUser, "-w", "/work", run, .. serve], CliTimeout, 1 << 16, cancellationToken: ct)).ExitCode != 0)
+            {
+                return Finish(image, SandboxExitReasons.SandboxUnavailable, notRun, buildMs, 0);
+            }
+
+            // Black-box scenarios: the tests run as a different user, with their own home and temp folders under /results
+            // (owned by that user, mode 0700), so the candidate's running code cannot read or change them.
+            var testUser = manifest.TestUser ?? RunUser;
+            string[] testEnv = manifest.TestUser is null ? [] :
+                ["-e", "HOME=/results/.home", "-e", "DOTNET_CLI_HOME=/results/.home", "-e", "TMPDIR=/results/tmp"];
+            if (manifest.TestUser is not null &&
+                (await docker.RunAsync(["exec", "-u", testUser, run, "mkdir", "-p", "/results/.home", "/results/tmp"], CliTimeout, 1 << 12, cancellationToken: ct)).ExitCode != 0)
+            {
+                return Finish(image, SandboxExitReasons.SandboxUnavailable, notRun, buildMs, 0);
+            }
+
             var testWatch = Stopwatch.StartNew();
-            var tested = await ExecAsync(run, manifest.Test, limits.TestSeconds, budget - output.Length, ct);
+            var tested = await ExecAsync(run, manifest.Test, testUser, testEnv, limits.TestSeconds, budget - output.Length, ct);
             var testMs = testWatch.ElapsedMilliseconds;
             output.Append(tested.Output);
             if (Failure(tested) is { } testFailure && testFailure != SandboxExitReasons.TestsFailed)
@@ -143,7 +160,17 @@ internal sealed class SandboxRunner(DockerCli docker, ScenarioCatalog catalog, R
                 return Finish(image, testFailure, notRun, buildMs, testMs);
             }
 
-            var results = await docker.RunAsync(["exec", "-u", RunUser, run, "cat", manifest.ResultsFile], CliTimeout, 4 << 20, cancellationToken: ct);
+            if (manifest.ServerLog is { } serverLog && budget - output.Length > 200)
+            {
+                var log = await docker.RunAsync(["exec", "-u", RunUser, run, "tail", "-c", "65536", serverLog], CliTimeout, 1 << 17, cancellationToken: ct);
+                if (log.ExitCode == 0 && log.Output.Length > 0)
+                {
+                    var text = "\n--- Your API's console output ---\n" + log.Output;
+                    output.Append(text.Length > budget - output.Length ? text[..(budget - output.Length)] : text);
+                }
+            }
+
+            var results = await docker.RunAsync(["exec", "-u", testUser, run, "cat", manifest.ResultsFile], CliTimeout, 4 << 20, cancellationToken: ct);
             var reported = results.ExitCode != 0 || results.OutputLimitHit
                 ? null
                 : manifest.ResultsFormat == ScenarioManifest.FormatTrx ? ResultJudge.ParseTrx(results.Output) : ResultJudge.ParseLines(results.Output);
@@ -194,9 +221,10 @@ internal sealed class SandboxRunner(DockerCli docker, ScenarioCatalog catalog, R
         _ => SandboxExitReasons.TestsFailed,
     };
 
-    private async Task<ProcessOutcome> ExecAsync(string container, IReadOnlyList<string> command, int seconds, int maxChars, CancellationToken ct)
+    private async Task<ProcessOutcome> ExecAsync(string container, IReadOnlyList<string> command, string user, IReadOnlyList<string> env, int seconds,
+        int maxChars, CancellationToken ct)
     {
-        var outcome = await docker.RunAsync(["exec", "-u", RunUser, "-w", "/work", container, .. command],
+        var outcome = await docker.RunAsync(["exec", "-u", user, .. env, "-w", "/work", container, .. command],
             TimeSpan.FromSeconds(seconds), Math.Max(maxChars, 1), cancellationToken: ct);
         if (outcome.TimedOut || outcome.OutputLimitHit)
         {
@@ -257,8 +285,11 @@ internal sealed class SandboxRunner(DockerCli docker, ScenarioCatalog catalog, R
             "--cpus", l.Cpus.ToString(CultureInfo.InvariantCulture), "--network", network, "--user", RunUser,
             "--tmpfs", "/work:rw,exec,nosuid,nodev,size=256m,uid=10001,gid=10001",
             "--tmpfs", "/tmp:rw,nosuid,nodev,size=64m,uid=10001,gid=10001",
+            "--tmpfs", "/results:rw,nosuid,nodev,size=64m,uid=10002,gid=10002,mode=0700",
             "-e", "HOME=/work/.home", "-e", "DOTNET_CLI_HOME=/work/.home", "-e", "DOTNET_CLI_TELEMETRY_OPTOUT=1", "-e", "DOTNET_NOLOGO=1",
             "-e", "DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1", "-e", "MSBUILDDISABLENODEREUSE=1", "-e", "DOTNET_CLI_UI_LANGUAGE=en",
+            // No network in the sandbox: skip the SDK's online workload check (it only printed a confusing warning to candidates).
+            "-e", "DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE=1", "-e", "DOTNET_SKIP_WORKLOAD_INTEGRITY_CHECK=1",
         ]);
         if (dbPassword is not null)
         {

@@ -8,6 +8,7 @@ using Aitr.Modules.Candidates;
 using Aitr.Modules.Candidates.Access;
 using Aitr.Modules.Execution;
 using Aitr.Modules.IdentityTenant;
+using Aitr.Modules.Scenarios;
 using Aitr.SharedKernel.Messaging;
 using Aitr.SharedKernel.Security;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -35,6 +36,7 @@ internal static class SecuritySetup
         services.AddCandidatesModule();
         services.AddAssessmentsModule();
         services.AddExecutionModule();
+        services.AddScenariosModule();
 
         // Internal AI service (ADR-0004); Ai:Key from user secrets / environment. One shared GPU limit for the process.
         services.AddOptions<AiServiceOptions>().BindConfiguration(AiServiceOptions.Section);

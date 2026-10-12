@@ -1,7 +1,19 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
     <ProjectReference Include="..\..\Aitr.SharedKernel\Aitr.SharedKernel.csproj" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <!-- P05-01: scenario manifests and the files candidates see. Reference solutions, black-box tests, seed data, harness scripts
+       and build files are deliberately NOT embedded, so the API can never send them to a candidate. -->
+  <PropertyGroup>
+    <ScenarioRoot>..\..\..\..\sandbox\scenarios\</ScenarioRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="$(ScenarioRoot)**\manifest.json;$(ScenarioRoot)**\app\**\*.cs;$(ScenarioRoot)**\candidate\**\*;$(ScenarioRoot)**\scenario\*.sql"
+                      Exclude="$(ScenarioRoot)**\reference\**;$(ScenarioRoot)**\blackbox\**;$(ScenarioRoot)**\tests\**;$(ScenarioRoot)**\bin\**;$(ScenarioRoot)**\obj\**"
+                      LogicalName="scenarios/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
   <PropertyGroup>
@@ -9,5 +21,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Aitr.Api" />
+    <InternalsVisibleTo Include="Aitr.IntegrationTests" />
+  </ItemGroup>
 
 </Project>

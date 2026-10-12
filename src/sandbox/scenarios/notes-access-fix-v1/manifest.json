@@ -1,0 +1,89 @@
+{
+  "id": "notes-access-fix",
+  "version": 1,
+  "kind": "dotnet-test",
+  "published": true,
+  "title": "Secure the Notes API",
+  "summary": "Users can see and delete each other's private notes. Close the hole.",
+  "instructions": [
+    "This Notes API keeps private notes for each signed-in user (the X-User header names the user).",
+    "A security review found that one user can read, list and delete other users' notes.",
+    "Fix NoteService.cs so every user can only see and change their own notes.",
+    "Another user's note must answer 404 Not Found, so nobody can tell whether it exists.",
+    "Program.cs and Models.cs are shown for reference and cannot be changed. Press Run tests to check your work."
+  ],
+  "language": "csharp",
+  "minutes": 10,
+  "image": "aitr-scenario/notes-access-fix:1",
+  "dbImage": null,
+  "editablePaths": [
+    "src/NotesApi/NoteService.cs"
+  ],
+  "candidateFiles": [
+    {
+      "path": "src/NotesApi/NoteService.cs",
+      "source": "app/src/NotesApi/NoteService.cs",
+      "editable": true
+    },
+    {
+      "path": "src/NotesApi/Program.cs",
+      "source": "app/src/NotesApi/Program.cs",
+      "editable": false
+    },
+    {
+      "path": "src/NotesApi/Models.cs",
+      "source": "app/src/NotesApi/Models.cs",
+      "editable": false
+    }
+  ],
+  "build": [
+    "dotnet",
+    "build",
+    "src/NotesApi/NotesApi.csproj",
+    "--no-restore",
+    "-c",
+    "Release",
+    "-o",
+    "/work/out",
+    "-nologo",
+    "-v",
+    "q",
+    "-clp:NoSummary"
+  ],
+  "serve": [
+    "sh",
+    "-c",
+    "exec dotnet /work/out/NotesApi.dll --urls http://127.0.0.1:5080 > /work/server.log 2>&1"
+  ],
+  "serverLog": "/work/server.log",
+  "test": [
+    "dotnet",
+    "test",
+    "/opt/blackbox/BlackBox.Tests.dll",
+    "--logger",
+    "trx;LogFileName=results.trx",
+    "--results-directory",
+    "/results/out"
+  ],
+  "testUser": "10002:10002",
+  "resultsFile": "/results/out/results.trx",
+  "resultsFormat": "trx",
+  "expectedTests": [
+    "BlackBox.NotesApiTests.Owner_can_read_their_note",
+    "BlackBox.NotesApiTests.Another_users_note_is_not_found",
+    "BlackBox.NotesApiTests.Note_list_shows_only_your_own_notes",
+    "BlackBox.NotesApiTests.You_cannot_delete_another_users_note"
+  ],
+  "testDescriptions": {
+    "BlackBox.NotesApiTests.Owner_can_read_their_note": "The owner can read their note",
+    "BlackBox.NotesApiTests.Another_users_note_is_not_found": "Another user's note answers 404",
+    "BlackBox.NotesApiTests.Note_list_shows_only_your_own_notes": "The note list shows only your own notes",
+    "BlackBox.NotesApiTests.You_cannot_delete_another_users_note": "You cannot delete another user's note"
+  },
+  "reference": [
+    {
+      "path": "src/NotesApi/NoteService.cs",
+      "source": "reference/src/NotesApi/NoteService.cs"
+    }
+  ]
+}
