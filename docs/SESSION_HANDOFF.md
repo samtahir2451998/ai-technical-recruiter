@@ -11,14 +11,27 @@ Start a new Claude Code session in this folder and say: **"Continue from docs/SE
 | Open issues | 61 (P5 11, P6 10, P7 13, P8 10, P9 7, P10 6, P11 4) |
 
 ### Phase 5 progress (2026-10-12) — owner: **Phase 5 in 2 PRs only**
-- **PR 1 — sandbox engine (P05-03, 04, 05, 09, 10): built + tested**, branch `p05-sandbox-plan` (see PR link in git log).
+- **PR 1 — sandbox engine (P05-03, 04, 05, 09, 10): MERGED** (PR #151, 2026-10-12; issues #50 #51 #52 #56 #57 closed). Live-checked: worker endpoints, real container flags, cleanup, worker to API over HTTPS (dev cert now trusted). Worker key/token in `%USERPROFILE%\.aitr-sandbox`; API user secrets set.
   - Owner approved Option A (WSL2 Ubuntu 24.04 + Docker Engine 29.9.0 + gVisor 20261005.0, all free), D24 PostgreSQL only, limits 1 core / 1 GB / 60 s + 60 s / 1 MB.
   - Contract `docs/SANDBOX_SECURITY_CONTRACT.md` v1.1; JSON contracts `docs/contracts/`; ADR-0005 accepted for local build.
   - Code: SharedKernel `Execution/*` (rules, hashing, ECDSA signing), Execution module (`app.sandbox_runs` + RLS + `app.sandbox_claim` / `app.sandbox_reject_result`, internal endpoints `/internal/sandbox/v1/*` with bearer token), `src/backend/src/Aitr.SandboxWorker` (runner, SQL throw-away DB), fixture scenarios `src/sandbox/scenarios/`, `scripts/sandbox/build-images.sh`. Migration `SandboxRuns` applied to aitr_dev.
   - Tests: backend integration 58/58, architecture 17/17, sandbox 26/26 on real gVisor (10 of them skip in CI). Setup steps: `docs/LOCAL_SETUP.md` "Sandbox".
   - WSL gotchas: use `wsl.exe -d Ubuntu-24.04 -u root -e docker` (`-e` = no shell; `--` splits args at `;`); gVisor needs `--platform=kvm`; `--pids-limit` not enforced in gVisor → `--ulimit nproc`; gVisor skips Docker DNS → `--add-host db:<ip>`; log driver `none`.
-  - Open: worker key/token not yet created for the dev API (LOCAL_SETUP step 2); output stored as capped text, no retention purge (DATA_CLASSIFICATION gap); expert isolation review.
+  - Open: output stored as capped text, no retention purge (DATA_CLASSIFICATION gap); expert isolation review.
 - **PR 2 — next:** P05-01 scenario catalog, P05-02 Monaco editor (Stage 2 arena design) + submit endpoint using `ISandboxRuns`, P05-06/07/08 real scenarios (.NET API bug fix with black-box tests, SQL performance, security/concurrency), P05-11 expert review pack, live end-to-end (API + worker + editor).
+
+### Phase 11 deployment plan (owner approved 2026-10-12: D36, D37, ADR-0011)
+| Part | Where | Approx. cost |
+|---|---|---|
+| Website | Cloudflare | free |
+| API + PostgreSQL | Railway | ~PKR 6,000-11,000/month |
+| Sandbox worker | Oracle Cloud Always Free (Docker + gVisor; laptop as demo backup) | free |
+| AI questions | Claude Haiku 5.5 or Qwen3.8 Flash API (benchmark both) | ~PKR 1/interview |
+| Speech to text | Groq Whisper API | ~PKR 6/interview |
+| Agent voice / email / payments | browser / SMTP2GO / Paddle | free / free / per sale |
+
+Railway cannot run the worker (no Docker access) and has no GPUs; owner rejected a GPU server on cost. This docs change sits on local branch
+`docs-phase11-hosting` (not pushed): push it together with Phase 5 PR 2 to save CI minutes.
 
 ### Before coding Phase 5 (binding)
 - Sandbox needs **owner approval before installing anything** (Docker / gVisor-like isolation / microVM). First produce a short plan: options, licences (verify, don't assume), isolation design (no network, no Docker socket in the app, non-root, read-only root FS, CPU/memory/pids/time limits, ephemeral storage, output limits), escalation for isolation review (CLAUDE.md rule 5, ADR-0005, THREAT_MODEL TB6).
