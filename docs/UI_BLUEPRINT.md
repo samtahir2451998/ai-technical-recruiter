@@ -90,7 +90,7 @@ Evidence opened: 3/3 ✓   Tests: read-only   [Save] [Submit — locks; disagree
 
 ### 3.5 Candidate — Assessment (`assessment/{id}`, `code/{id}`, `agent-arena/{id}`)
 
-> **Built 2026-10-12 (Phase 5):** the Stage 2 coding screen follows the approved arena design (files · Monaco editor · right column · dark test panel). Until the Coding Agent arrives (Phase 6), the right column shows the task brief, checks and Submit instead of the "Coding Agent plan"; the Claude Design frame should be updated to match when Phase 6 lands.
+> **Built 2026-10-12 (Phase 5), completed 2026-10-15 (Phase 6):** the Stage 2 coding screen follows the approved arena design (files · Monaco editor · right column · dark test panel). The right column now holds the task brief, the **Coding assistant** panel and the checks. Each suggestion shows its reason and opens as a diff; Approve applies it, Reject asks for a one-line why, and nothing is applied without the candidate. A changed requirement appears above the panel in amber. **The Claude Design Stage 2 frame still shows the older "Coding Agent plan" column and needs updating to match (owner).**
 ```
 ┌ Stage 2 of 3 · Incident: API returns 500 under load · 31:12 left · Autosaved 4s ago · [Pause per policy] ┐
 │ Files │ Monaco editor                                  │ Task / Rules / AI assistant (Assisted mode)    │

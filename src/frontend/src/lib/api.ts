@@ -154,6 +154,36 @@ export interface CodingRun {
   output: string | null;
 }
 
+/** P06-02/04: one change the coding agent proposes. Nothing is applied until the candidate approves it. */
+export interface AgentStep {
+  stepId: string;
+  ordinal: number;
+  title: string;
+  rationale: string;
+  path: string;
+  proposedContent: string;
+  decision: 'Pending' | 'Approved' | 'Rejected' | 'Expired';
+  decisionReason: string | null;
+}
+
+export interface AgentTurn {
+  turnId: string;
+  ordinal: number;
+  prompt: string;
+  status: 'Planned' | 'Refused';
+  refusalReason: string | null;
+  steps: AgentStep[];
+}
+
+export interface AgentView {
+  itemId: string;
+  /** What the agent may do here: off, propose changes to approve, or comment only. */
+  mode: 'off' | 'assisted' | 'review_only';
+  turnsUsed: number;
+  maxTurns: number;
+  turns: AgentTurn[];
+}
+
 export interface CodingTask {
   itemId: string;
   scenario: string;
@@ -167,4 +197,6 @@ export interface CodingTask {
   runsUsed: number;
   maxRuns: number;
   runs: CodingRun[];
+  /** P06-07: a requirement that arrived partway through the task, or null while the brief is unchanged. */
+  addedRequirement: string | null;
 }

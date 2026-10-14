@@ -16,8 +16,12 @@ public sealed record FixedQuestion(string Key, int Stage, string Text, bool Writ
 /// </summary>
 public static class InterviewContent
 {
-    /// <summary>draft-c (2026-10-12): Stage 2 runs two sandbox coding tasks instead of typed code answers; 30 minutes.</summary>
-    public const string Version = "2026-10-12-draft-c";
+    /// <summary>
+    /// draft-d (2026-10-15): the Orders task moves to orders-api-bugfix@2, which adds the Agent Arena — a planted
+    /// defective proposal (P06-05) and a requirement that arrives partway through (P06-07). Same code and same tests
+    /// as @1, so results stay comparable; only what the agent does and the brief change.
+    /// </summary>
+    public const string Version = "2026-10-15-draft-d";
 
     /// <summary>Stage 1: after the opening question the Interview Agent asks this many follow-up questions, each reacting to the last answer.</summary>
     public const int ConversationTurns = 3;
@@ -41,7 +45,7 @@ public static class InterviewContent
         new("S1-01", 1, "To start, tell me about a recent project you are proud of. What did you build, and what was your part?"),
         new("S2-01", 2, "A web API endpoint becomes slow when many users call it at once. How would you find the cause? Name two likely fixes."),
         new("S2-C1", 2, "Coding task: fix the Orders API. Customers reported three bugs — the details are in the task panel.",
-            WrittenAnswer: true, Scenario: new ScenarioRef("orders-api-bugfix", 1)),
+            WrittenAnswer: true, Scenario: new ScenarioRef("orders-api-bugfix", 2)),
         new("S2-C2", 2, "SQL task: make the weekly sales report fast without changing its result — the details are in the task panel.",
             WrittenAnswer: true, Scenario: new ScenarioRef("sql-weekly-report", 1)),
     ];

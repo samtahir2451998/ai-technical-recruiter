@@ -1,3 +1,4 @@
+using Aitr.SharedKernel.Assistance;
 using System.Reflection;
 using System.Text.Json;
 using Aitr.SharedKernel.Execution;
@@ -26,9 +27,14 @@ internal sealed class EmbeddedScenarioCatalog : IScenarioCatalog
 
     private sealed record FileEntry(string Path, string Source, bool Editable);
 
+    /// <summary>P06-05: the defective proposal's content is an embedded file, like any other scenario file.</summary>
+    private sealed record TrapEntry(string Id, int OnTurn, string Title, string Rationale, string Path, string Source, string Defect);
+
+    private sealed record ChangeEntry(int AfterRuns, string Text);
+
     private sealed record Manifest(string Id, int Version, string Kind, bool Published, string? Title, string? Summary, List<string>? Instructions,
         string? Language, int Minutes, List<string> EditablePaths, List<FileEntry>? CandidateFiles, List<string> ExpectedTests,
-        Dictionary<string, string>? TestDescriptions);
+        Dictionary<string, string>? TestDescriptions, string? AssistanceMode, List<TrapEntry>? AgentTraps, ChangeEntry? RequirementChange);
 
     private readonly Dictionary<string, ScenarioDefinition> _byKey;
 
@@ -72,8 +78,28 @@ internal sealed class EmbeddedScenarioCatalog : IScenarioCatalog
                     ?? throw new InvalidDataException($"{m.Id}@{m.Version}: candidate file {f.Source} is not embedded.");
                 return new ScenarioFile(f.Path, Read(assembly, resource), f.Editable);
             }).ToList();
+            var traps = (m.AgentTraps ?? []).Select(t =>
+            {
+                // A planted proposal may only touch a file the candidate could have edited themselves.
+                if (!m.EditablePaths.Any(g => SandboxSubmissionRules.GlobMatches(g, t.Path)))
+                {
+                    throw new InvalidDataException($"{m.Id}@{m.Version}: agent trap {t.Id} targets {t.Path}, which is not editable.");
+                }
+                var resource = resources.GetValueOrDefault(folder + t.Source)
+                    ?? throw new InvalidDataException($"{m.Id}@{m.Version}: agent trap {t.Source} is not embedded.");
+                return new AgentTrap(t.Id, t.OnTurn, t.Title, t.Rationale, t.Path, Read(assembly, resource), t.Defect);
+            }).ToList();
+            if (m.AssistanceMode is { } mode && !AssistanceMode.IsKnown(mode))
+            {
+                throw new InvalidDataException($"{m.Id}@{m.Version}: assistanceMode '{mode}' is not off, assisted or review_only.");
+            }
             published.Add(new ScenarioDefinition(m.Id, m.Version, m.Kind, m.Title, m.Summary, m.Instructions, m.Language, m.Minutes, m.EditablePaths,
-                files, m.ExpectedTests, m.TestDescriptions ?? []));
+                files, m.ExpectedTests, m.TestDescriptions ?? [])
+            {
+                AssistanceMode = m.AssistanceMode,
+                AgentTraps = traps,
+                RequirementChange = m.RequirementChange is { } c ? new RequirementChange(c.AfterRuns, c.Text) : null,
+            });
         }
         return new EmbeddedScenarioCatalog(published);
     }

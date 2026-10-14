@@ -24,6 +24,8 @@ public static class AssessmentsModule
         services.AddScoped<IAssessmentStatusQuery, AssessmentStatusQuery>();
         services.AddScoped<CodingSupport>();
         services.AddScoped<AgentArenaService>();
+        services.AddScoped<OversightRubric>();
+        services.AddScoped<IntegritySummaryBuilder>();
         return services;
     }
 

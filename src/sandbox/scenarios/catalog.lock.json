@@ -15,6 +15,10 @@
     "folder": "orders-api-bugfix-v1",
     "sha256": "a8a390596d20c0a264677002c795ad3d1881c7e26d618decbe0910acdf95fef5"
   },
+  "orders-api-bugfix@2": {
+    "folder": "orders-api-bugfix-v2",
+    "sha256": "482f45ba03695266782639f3d5e76b7c4fd962a4f46572c8f6dd16dd8411beee"
+  },
   "sql-weekly-report@1": {
     "folder": "sql-weekly-report-v1",
     "sha256": "e944d26ca63e879dd44639aa870e79eb890f40b5be349f7f764a7cb384cf399d"

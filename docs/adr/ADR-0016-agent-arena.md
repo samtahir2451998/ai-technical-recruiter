@@ -1,6 +1,6 @@
 # ADR-0016 — Agent Arena: controlled agentic assistance in Stage 2
 
-**Status:** Proposed (owner approval required before merge)
+**Status:** Accepted for the local build (owner approval of D38/D40 still required before the pilot)
 **Date:** 2026-10-15
 **Phase:** P06 — AI Agent Arena
 **Tickets:** P06-01, P06-02, P06-03, P06-08 (PR 1); P06-04..07, P06-09, P06-10 (PR 2)
@@ -100,3 +100,30 @@ the Phase 11 hosted model is required for this feature. No claim either way unti
 | D40 | Does a rejected-but-correct proposal cost the candidate anything? | no — rejecting a good patch is not penalised; only approving a defective one is |
 
 These are flagged, not assumed settled. D38 changes what candidates meet, so confirm before the pilot.
+
+## What PR 2 added (2026-10-15)
+
+- **P06-04** Diff inspection: every proposal opens as a diff against the file as it stands. The diff is never collapsed
+  or summarised, because reading it is the thing being observed.
+- **P06-05** The planted defective proposal lives in the scenario, not in the model. `orders-api-bugfix@2` adds a
+  proposal that fixes two of the three reported bugs correctly and applies the discount with integer division, so the
+  discount is silently always zero. The candidate is never told which proposal it is.
+- **P06-06** The rubric reports counts and trap outcomes (`Rejected`, `ApprovedThenEdited`, `ApprovedAndKept`,
+  `NotDecided`) and no score. Approving a defective change is one signal, not a failure.
+- **P06-07** A requirement arrives after two test runs. The change is recorded on the run (a write), not when the task
+  is next rendered — a GET saves nothing, so recording it there would have left no evidence.
+- **P06-10** Losing the camera picture pauses the assessment through the existing pause, and getting it back resumes
+  it, so no time is lost. The Integrity Summary is written once at the end into the append-only audit trail.
+
+### Honest limit of the camera signal
+
+What is detected is **whether the camera is sending a picture** — not whether a person is in frame. A covered lens, a
+closed laptop and a withdrawn permission all look the same, and the summary says so in those words. Real in-frame
+presence detection needs a local face-detection model, which is a separate owner decision and licence check; nothing
+in this phase claims that capability. There is no face recognition and no emotion analysis (ADR-0007, D28).
+
+### Scenario versions are immutable
+
+The agent content could not be added to `orders-api-bugfix@1`: the catalog lock refuses to change a published
+scenario, so results stay comparable. It became `@2` — same code, same tests, same built image, different agent
+content — and interview content moved to `2026-10-15-draft-d`.

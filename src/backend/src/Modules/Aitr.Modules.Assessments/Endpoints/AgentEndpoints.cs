@@ -56,10 +56,10 @@ internal static partial class AssessmentEndpoints
 
     private static async Task<Results<Ok<AgentView>, NotFound, ProblemHttpResult>> AskAgentAsync(Guid itemId, AgentPromptBody body, RequestContext request,
         DbContext db, SessionLocks locks, GenerationQueue queue, AssessmentNotifier notifier, IAuditLog audit, TimeProvider clock, CodingSupport coding,
-        AgentArenaService arena, IWorkspaceDirectory policy)
+        AgentArenaService arena, IWorkspaceDirectory policy, IntegritySummaryBuilder integrity)
     {
         string? mode = null;
-        var m = await MutateCoreAsync(request, db, locks, queue, notifier, audit, clock, coding, async (loaded, now) =>
+        var m = await MutateCoreAsync(request, db, locks, queue, notifier, audit, clock, coding, policy, integrity, async (loaded, now) =>
         {
             var files = new FilesBody(body.Files);
             var problem = OpenCodingItem(loaded, itemId, now, coding, files, out var item, out var scenario);
@@ -95,19 +95,19 @@ internal static partial class AssessmentEndpoints
 
     private static Task<Results<Ok<AgentView>, NotFound, ProblemHttpResult>> ApproveStepAsync(Guid itemId, Guid stepId, AgentDecisionBody body,
         RequestContext request, DbContext db, SessionLocks locks, GenerationQueue queue, AssessmentNotifier notifier, IAuditLog audit, TimeProvider clock,
-        CodingSupport coding, AgentArenaService arena, IWorkspaceDirectory policy) =>
-        DecideAsync(itemId, stepId, body, request, db, locks, queue, notifier, audit, clock, coding, arena, policy, approve: true);
+        CodingSupport coding, AgentArenaService arena, IWorkspaceDirectory policy, IntegritySummaryBuilder integrity) =>
+        DecideAsync(itemId, stepId, body, request, db, locks, queue, notifier, audit, clock, coding, arena, policy, integrity, approve: true);
 
     private static Task<Results<Ok<AgentView>, NotFound, ProblemHttpResult>> RejectStepAsync(Guid itemId, Guid stepId, AgentDecisionBody body,
         RequestContext request, DbContext db, SessionLocks locks, GenerationQueue queue, AssessmentNotifier notifier, IAuditLog audit, TimeProvider clock,
-        CodingSupport coding, AgentArenaService arena, IWorkspaceDirectory policy) =>
-        DecideAsync(itemId, stepId, body, request, db, locks, queue, notifier, audit, clock, coding, arena, policy, approve: false);
+        CodingSupport coding, AgentArenaService arena, IWorkspaceDirectory policy, IntegritySummaryBuilder integrity) =>
+        DecideAsync(itemId, stepId, body, request, db, locks, queue, notifier, audit, clock, coding, arena, policy, integrity, approve: false);
 
     private static async Task<Results<Ok<AgentView>, NotFound, ProblemHttpResult>> DecideAsync(Guid itemId, Guid stepId, AgentDecisionBody body,
         RequestContext request, DbContext db, SessionLocks locks, GenerationQueue queue, AssessmentNotifier notifier, IAuditLog audit, TimeProvider clock,
-        CodingSupport coding, AgentArenaService arena, IWorkspaceDirectory policy, bool approve)
+        CodingSupport coding, AgentArenaService arena, IWorkspaceDirectory policy, IntegritySummaryBuilder integrity, bool approve)
     {
-        var m = await MutateCoreAsync(request, db, locks, queue, notifier, audit, clock, coding, async (loaded, now) =>
+        var m = await MutateCoreAsync(request, db, locks, queue, notifier, audit, clock, coding, policy, integrity, async (loaded, now) =>
         {
             var files = new FilesBody(body.Files);
             var problem = OpenCodingItem(loaded, itemId, now, coding, files, out var item, out var scenario);

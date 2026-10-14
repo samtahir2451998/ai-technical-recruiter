@@ -3,6 +3,7 @@ using Aitr.Modules.Assessments.Engine;
 using Aitr.SharedKernel.Auditing;
 using Aitr.SharedKernel.Candidates;
 using Aitr.SharedKernel.Security;
+using Aitr.SharedKernel.Tenancy;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -90,9 +91,10 @@ internal static partial class AssessmentEndpoints
 
     private static async Task<Results<Ok<AssessmentView>, NotFound, ProblemHttpResult>> MutateAsync(
         RequestContext request, DbContext db, SessionLocks locks, GenerationQueue queue, AssessmentNotifier notifier, IAuditLog audit,
-        TimeProvider clock, CodingSupport coding, Func<Loaded, DateTimeOffset, ProblemHttpResult?> change, bool notifyOthers = true)
+        TimeProvider clock, CodingSupport coding, IWorkspaceDirectory policy, IntegritySummaryBuilder integrity,
+        Func<Loaded, DateTimeOffset, ProblemHttpResult?> change, bool notifyOthers = true)
     {
-        var m = await MutateCoreAsync(request, db, locks, queue, notifier, audit, clock, coding, (l, n) => Task.FromResult(change(l, n)), notifyOthers);
+        var m = await MutateCoreAsync(request, db, locks, queue, notifier, audit, clock, coding, policy, integrity, (l, n) => Task.FromResult(change(l, n)), notifyOthers);
         if (m.Loaded is null)
         {
             return TypedResults.NotFound();
@@ -106,7 +108,8 @@ internal static partial class AssessmentEndpoints
     /// </summary>
     private static async Task<Mutation> MutateCoreAsync(
         RequestContext request, DbContext db, SessionLocks locks, GenerationQueue queue, AssessmentNotifier notifier, IAuditLog audit,
-        TimeProvider clock, CodingSupport coding, Func<Loaded, DateTimeOffset, Task<ProblemHttpResult?>> change, bool notifyOthers = true)
+        TimeProvider clock, CodingSupport coding, IWorkspaceDirectory policy, IntegritySummaryBuilder integrity,
+        Func<Loaded, DateTimeOffset, Task<ProblemHttpResult?>> change, bool notifyOthers = true)
     {
         var access = request.Candidate!;
         var probe = await LoadAsync(db, access.InvitationId, track: false);
@@ -129,6 +132,16 @@ internal static partial class AssessmentEndpoints
             if (!wasCompleted && loaded.Session.State == SessionState.Completed)
             {
                 audit.AddTenantEvent("assessment.completed", AuditOutcome.Success, "assessment", loaded.Session.Id);
+                // P06-10 (#148): the Integrity Summary is written once, at the end, into the append-only audit trail,
+                // so a person can read it. It never decides anything and never rejects anyone (D28); the Decision
+                // Brief renders it in Phase 7 (#139).
+                var cameraAsked = await policy.CameraPresenceEnabledAsync(loaded.Session.TenantId);
+                var cameraRan = await db.Set<SessionEvent>()
+                    .AnyAsync(e => e.SessionId == loaded.Session.Id &&
+                        (e.Kind == SessionEventKind.CameraLost || e.Kind == SessionEventKind.CameraReturned));
+                var summary = await integrity.ForSessionAsync(loaded.Session.Id, cameraAsked, cameraRan);
+                audit.AddTenantEvent("assessment.integrity_summary", AuditOutcome.Success, "assessment", loaded.Session.Id,
+                    $"confidence {summary.Confidence}; " + string.Join(" ", summary.Points.Select(pt => pt.Text)));
             }
             var changed = db.ChangeTracker.HasChanges();
             await db.SaveChangesAsync();
@@ -149,7 +162,7 @@ internal static partial class AssessmentEndpoints
     }
 
     private static async Task<Results<Ok<AssessmentView>, NotFound, ProblemHttpResult>> GetAsync(RequestContext request, DbContext db,
-        ICandidateInvitations invitations, SessionLocks locks, GenerationQueue queue, AssessmentNotifier notifier, IAuditLog audit, TimeProvider clock, CodingSupport coding)
+        ICandidateInvitations invitations, SessionLocks locks, GenerationQueue queue, AssessmentNotifier notifier, IAuditLog audit, TimeProvider clock, CodingSupport coding, IWorkspaceDirectory policy, IntegritySummaryBuilder integrity)
     {
         var access = request.Candidate!;
         if (!await db.Set<AssessmentSession>().AnyAsync(s => s.InvitationId == access.InvitationId))
@@ -160,7 +173,7 @@ internal static partial class AssessmentEndpoints
                 (int)InterviewContent.Stage2Duration.TotalMinutes, null, [], info?.RoleTitle ?? string.Empty, InterviewContent.Version));
         }
         // Reading also applies a passed deadline and re-queues questions still being written after a restart (P04-10).
-        return await MutateAsync(request, db, locks, queue, notifier, audit, clock, coding, (_, _) => null);
+        return await MutateAsync(request, db, locks, queue, notifier, audit, clock, coding, policy, integrity, (_, _) => null);
     }
 
     private static async Task<Results<Ok<AssessmentView>, ProblemHttpResult>> StartAsync(
@@ -229,8 +242,8 @@ internal static partial class AssessmentEndpoints
     }
 
     private static Task<Results<Ok<AssessmentView>, NotFound, ProblemHttpResult>> DraftAsync(Guid itemId, TextBody body, RequestContext request,
-        DbContext db, SessionLocks locks, GenerationQueue queue, AssessmentNotifier notifier, IAuditLog audit, TimeProvider clock, CodingSupport coding) =>
-        MutateAsync(request, db, locks, queue, notifier, audit, clock, coding, (loaded, now) =>
+        DbContext db, SessionLocks locks, GenerationQueue queue, AssessmentNotifier notifier, IAuditLog audit, TimeProvider clock, CodingSupport coding, IWorkspaceDirectory policy, IntegritySummaryBuilder integrity) =>
+        MutateAsync(request, db, locks, queue, notifier, audit, clock, coding, policy, integrity, (loaded, now) =>
         {
             if ((body.Text ?? string.Empty).Length > MaxTextChars)
             {
@@ -247,8 +260,8 @@ internal static partial class AssessmentEndpoints
         }, notifyOthers: false); // the typing tab already has its own text
 
     private static Task<Results<Ok<AssessmentView>, NotFound, ProblemHttpResult>> AnswerAsync(Guid itemId, TextBody body, RequestContext request,
-        DbContext db, SessionLocks locks, GenerationQueue queue, AssessmentNotifier notifier, IAuditLog audit, TimeProvider clock, CodingSupport coding) =>
-        MutateAsync(request, db, locks, queue, notifier, audit, clock, coding, (loaded, now) =>
+        DbContext db, SessionLocks locks, GenerationQueue queue, AssessmentNotifier notifier, IAuditLog audit, TimeProvider clock, CodingSupport coding, IWorkspaceDirectory policy, IntegritySummaryBuilder integrity) =>
+        MutateAsync(request, db, locks, queue, notifier, audit, clock, coding, policy, integrity, (loaded, now) =>
         {
             var text = (body.Text ?? string.Empty).Trim();
             if (text.Length == 0 || text.Length > MaxTextChars)
@@ -268,8 +281,8 @@ internal static partial class AssessmentEndpoints
         });
 
     private static Task<Results<Ok<AssessmentView>, NotFound, ProblemHttpResult>> SkipAsync(Guid itemId, RequestContext request,
-        DbContext db, SessionLocks locks, GenerationQueue queue, AssessmentNotifier notifier, IAuditLog audit, TimeProvider clock, CodingSupport coding) =>
-        MutateAsync(request, db, locks, queue, notifier, audit, clock, coding, (loaded, now) =>
+        DbContext db, SessionLocks locks, GenerationQueue queue, AssessmentNotifier notifier, IAuditLog audit, TimeProvider clock, CodingSupport coding, IWorkspaceDirectory policy, IntegritySummaryBuilder integrity) =>
+        MutateAsync(request, db, locks, queue, notifier, audit, clock, coding, policy, integrity, (loaded, now) =>
         {
             var problem = CheckCurrent(loaded, itemId, now, allowGenerating: true, out var item);
             if (problem is not null)
@@ -284,8 +297,8 @@ internal static partial class AssessmentEndpoints
         });
 
     private static Task<Results<Ok<AssessmentView>, NotFound, ProblemHttpResult>> ResumeAsync(RequestContext request,
-        DbContext db, SessionLocks locks, GenerationQueue queue, AssessmentNotifier notifier, IAuditLog audit, TimeProvider clock, CodingSupport coding) =>
-        MutateAsync(request, db, locks, queue, notifier, audit, clock, coding, (loaded, now) =>
+        DbContext db, SessionLocks locks, GenerationQueue queue, AssessmentNotifier notifier, IAuditLog audit, TimeProvider clock, CodingSupport coding, IWorkspaceDirectory policy, IntegritySummaryBuilder integrity) =>
+        MutateAsync(request, db, locks, queue, notifier, audit, clock, coding, policy, integrity, (loaded, now) =>
         {
             if (loaded.Session.SystemPausedAt is not null)
             {
@@ -362,7 +375,23 @@ internal static partial class AssessmentEndpoints
         {
             return TypedResults.NotFound();
         }
-        db.Add(new SessionEvent { SessionId = session.Id, ItemId = body.ItemId, Kind = body.Kind!, Value = body.Value, OccurredAt = clock.GetUtcNow() });
+        var now = clock.GetUtcNow();
+        db.Add(new SessionEvent { SessionId = session.Id, ItemId = body.ItemId, Kind = body.Kind!, Value = body.Value, OccurredAt = now });
+
+        // P06-10: losing the camera picture pauses the assessment and getting it back resumes it, through the same
+        // pause the engine already uses - so the candidate loses no time and is never failed for it (D28).
+        if (body.Kind is SessionEventKind.CameraLost or SessionEventKind.CameraReturned)
+        {
+            var tracked = await db.Set<AssessmentSession>().SingleAsync(x => x.Id == session.Id);
+            if (body.Kind == SessionEventKind.CameraLost && tracked.SystemPausedAt is null && tracked.State != SessionState.Completed)
+            {
+                tracked.SystemPausedAt = now;
+            }
+            else if (body.Kind == SessionEventKind.CameraReturned && tracked.SystemPausedAt is not null)
+            {
+                SessionEngine.Resume(tracked, now);
+            }
+        }
         await db.SaveChangesAsync();
         return TypedResults.NoContent();
     }

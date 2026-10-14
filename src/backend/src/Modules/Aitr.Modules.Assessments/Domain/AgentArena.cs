@@ -132,4 +132,10 @@ public static class AgentActionKind
 
     /// <summary>A proposal was refused by the server (bad path, read-only file, oversized patch). P06-08.</summary>
     public const string Blocked = "Blocked";
+
+    /// <summary>P06-06: the oversight summary written when the task was submitted. Counts only, no candidate prose.</summary>
+    public const string Summarised = "Summarised";
+
+    /// <summary>P06-07: the brief gained a requirement partway through the task.</summary>
+    public const string RequirementChanged = "RequirementChanged";
 }

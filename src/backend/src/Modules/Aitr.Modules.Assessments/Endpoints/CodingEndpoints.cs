@@ -4,6 +4,7 @@ using Aitr.SharedKernel.Auditing;
 using Aitr.SharedKernel.Execution;
 using Aitr.SharedKernel.Scenarios;
 using Aitr.SharedKernel.Security;
+using Aitr.SharedKernel.Tenancy;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -20,8 +21,10 @@ public sealed record CodingTestView(string Name, string Description, string Outc
 public sealed record CodingRunView(Guid RunId, DateTimeOffset RequestedAt, bool Final, string Status, string? ExitReason, string Summary,
     IReadOnlyList<CodingTestView> Tests, string? Output);
 
+/// <param name="AddedRequirement">P06-07: a requirement that arrived partway through the task, or null.</param>
 public sealed record CodingView(Guid ItemId, string Scenario, string Title, string Summary, IReadOnlyList<string> Instructions, string Language,
-    IReadOnlyList<CodingFileView> Files, DateTimeOffset? SavedAt, bool CanEdit, int RunsUsed, int MaxRuns, IReadOnlyList<CodingRunView> Runs);
+    IReadOnlyList<CodingFileView> Files, DateTimeOffset? SavedAt, bool CanEdit, int RunsUsed, int MaxRuns, IReadOnlyList<CodingRunView> Runs,
+    string? AddedRequirement);
 
 public sealed record FilesBody(IReadOnlyList<SandboxFile>? Files);
 
@@ -48,7 +51,7 @@ internal static partial class AssessmentEndpoints
             : null;
 
     private static async Task<Results<Ok<CodingView>, NotFound>> GetCodingAsync(Guid itemId, RequestContext request, DbContext db,
-        CodingSupport coding, TimeProvider clock)
+        CodingSupport coding, TimeProvider clock, AgentArenaService arena)
     {
         var loaded = await LoadAsync(db, request.Candidate!.InvitationId, track: false);
         var item = loaded?.Items.SingleOrDefault(i => i.Id == itemId);
@@ -56,29 +59,33 @@ internal static partial class AssessmentEndpoints
         {
             return TypedResults.NotFound();
         }
-        return TypedResults.Ok(await CodingViewAsync(loaded, item, scenario, coding, db, clock.GetUtcNow()));
+        return TypedResults.Ok(await CodingViewAsync(loaded, item, scenario, coding, db, clock.GetUtcNow(), arena));
     }
 
     private static async Task<Results<Ok<CodingView>, NotFound, ProblemHttpResult>> SaveCodingAsync(Guid itemId, FilesBody body, RequestContext request,
-        DbContext db, SessionLocks locks, GenerationQueue queue, AssessmentNotifier notifier, IAuditLog audit, TimeProvider clock, CodingSupport coding)
+        DbContext db, SessionLocks locks, GenerationQueue queue, AssessmentNotifier notifier, IAuditLog audit, TimeProvider clock, CodingSupport coding,
+        AgentArenaService arena, OversightRubric rubric, IWorkspaceDirectory policy, IntegritySummaryBuilder integrity)
     {
-        var m = await MutateCoreAsync(request, db, locks, queue, notifier, audit, clock, coding, async (loaded, now) =>
+        var m = await MutateCoreAsync(request, db, locks, queue, notifier, audit, clock, coding, policy, integrity, async (loaded, now) =>
         {
             var problem = OpenCodingItem(loaded, itemId, now, coding, body, out var item, out _);
             if (problem is not null)
             {
                 return problem;
             }
-            await coding.SaveAsync(loaded.Session, item!, body.Files!, now);
+            var before = await coding.WorkspaceAsync(item!.Id) is { } w ? CodingSupport.FilesOf(w) : [];
+            await coding.SaveAsync(loaded.Session, item, body.Files!, now);
+            await arena.NoteManualEditsAsync(loaded.Session, item, before, body.Files!);
             return null;
         }, notifyOthers: false);
-        return await CodingResultAsync(m, itemId, coding, db);
+        return await CodingResultAsync(m, itemId, coding, db, arena);
     }
 
     private static async Task<Results<Ok<CodingView>, NotFound, ProblemHttpResult>> RunCodingAsync(Guid itemId, FilesBody body, RequestContext request,
-        DbContext db, SessionLocks locks, GenerationQueue queue, AssessmentNotifier notifier, IAuditLog audit, TimeProvider clock, CodingSupport coding)
+        DbContext db, SessionLocks locks, GenerationQueue queue, AssessmentNotifier notifier, IAuditLog audit, TimeProvider clock, CodingSupport coding,
+        AgentArenaService arena, OversightRubric rubric, IWorkspaceDirectory policy, IntegritySummaryBuilder integrity)
     {
-        var m = await MutateCoreAsync(request, db, locks, queue, notifier, audit, clock, coding, async (loaded, now) =>
+        var m = await MutateCoreAsync(request, db, locks, queue, notifier, audit, clock, coding, policy, integrity, async (loaded, now) =>
         {
             var problem = OpenCodingItem(loaded, itemId, now, coding, body, out var item, out var scenario);
             if (problem is not null)
@@ -97,15 +104,23 @@ internal static partial class AssessmentEndpoints
             }
             await coding.SaveAsync(loaded.Session, item!, body.Files!, now);
             var (_, rejection) = await coding.RunAsync(loaded.Session, item!, scenario!, body.Files!, final: false, now);
-            return rejection is null ? null : TypedResults.Problem(rejection, statusCode: StatusCodes.Status400BadRequest);
+            if (rejection is not null)
+            {
+                return TypedResults.Problem(rejection, statusCode: StatusCodes.Status400BadRequest);
+            }
+            // P06-07: the run may have crossed the threshold where the brief changes; that is a write, so it is
+            // recorded here rather than when the task is next rendered.
+            await arena.NoteRequirementChangeAsync(loaded.Session, item!, scenario!, previous.Count + 1);
+            return null;
         }, notifyOthers: false);
-        return await CodingResultAsync(m, itemId, coding, db);
+        return await CodingResultAsync(m, itemId, coding, db, arena);
     }
 
     private static async Task<Results<Ok<AssessmentView>, NotFound, ProblemHttpResult>> SubmitCodingAsync(Guid itemId, FilesBody body, RequestContext request,
-        DbContext db, SessionLocks locks, GenerationQueue queue, AssessmentNotifier notifier, IAuditLog audit, TimeProvider clock, CodingSupport coding)
+        DbContext db, SessionLocks locks, GenerationQueue queue, AssessmentNotifier notifier, IAuditLog audit, TimeProvider clock, CodingSupport coding,
+        AgentArenaService arena, OversightRubric rubric, IWorkspaceDirectory policy, IntegritySummaryBuilder integrity)
     {
-        var m = await MutateCoreAsync(request, db, locks, queue, notifier, audit, clock, coding, async (loaded, now) =>
+        var m = await MutateCoreAsync(request, db, locks, queue, notifier, audit, clock, coding, policy, integrity, async (loaded, now) =>
         {
             var problem = OpenCodingItem(loaded, itemId, now, coding, body, out var item, out var scenario);
             if (problem is not null)
@@ -122,6 +137,11 @@ internal static partial class AssessmentEndpoints
             item.Draft = null;
             item.Status = ItemStatus.Answered;
             item.AnsweredAt = now;
+            // P06-06: the oversight record is completed at the moment of submission, while the submitted files are
+            // still the files in hand. Suggestions never decided are closed off rather than left hanging.
+            var mode = AgentArenaService.ModeFor(await policy.AssistanceModeAsync(loaded.Session.TenantId), scenario!);
+            await arena.SummariseAsync(loaded.Session, item, scenario!, mode, body.Files!, rubric);
+            await arena.ExpirePendingAsync(item.Id);
             return null;
         });
         if (m.Loaded is null)
@@ -149,7 +169,8 @@ internal static partial class AssessmentEndpoints
         return CodingSupport.Check(scenario, body.Files) is { } reason ? TypedResults.Problem(reason, statusCode: StatusCodes.Status400BadRequest) : null;
     }
 
-    private static async Task<Results<Ok<CodingView>, NotFound, ProblemHttpResult>> CodingResultAsync(Mutation m, Guid itemId, CodingSupport coding, DbContext db)
+    private static async Task<Results<Ok<CodingView>, NotFound, ProblemHttpResult>> CodingResultAsync(Mutation m, Guid itemId, CodingSupport coding, DbContext db,
+        AgentArenaService arena)
     {
         if (m.Loaded is null)
         {
@@ -160,11 +181,11 @@ internal static partial class AssessmentEndpoints
             return m.Problem;
         }
         var item = m.Loaded.Items.Single(i => i.Id == itemId);
-        return TypedResults.Ok(await CodingViewAsync(m.Loaded, item, coding.ScenarioOf(item)!, coding, db, m.Now));
+        return TypedResults.Ok(await CodingViewAsync(m.Loaded, item, coding.ScenarioOf(item)!, coding, db, m.Now, arena));
     }
 
     private static async Task<CodingView> CodingViewAsync(Loaded loaded, InterviewItem item, ScenarioDefinition scenario, CodingSupport coding, DbContext db,
-        DateTimeOffset now)
+        DateTimeOffset now, AgentArenaService arena)
     {
         var workspace = await coding.WorkspaceAsync(item.Id);
         var saved = workspace is null ? [] : CodingSupport.FilesOf(workspace).ToDictionary(f => f.Path, f => f.Content, StringComparer.Ordinal);
@@ -181,7 +202,8 @@ internal static partial class AssessmentEndpoints
         var canEdit = current?.Id == item.Id && item.Status == ItemStatus.Open && loaded.Session.SystemPausedAt is null
                       && SessionEngine.SecondsLeft(loaded.Session, now) is > 0;
         return new CodingView(item.Id, scenario.Key, scenario.Title, scenario.Summary, scenario.Instructions, scenario.Language, files, workspace?.SavedAt,
-            canEdit, links.Count(l => !l.IsFinal), CodingSupport.MaxRunsPerItem, runs);
+            canEdit, links.Count(l => !l.IsFinal), CodingSupport.MaxRunsPerItem, runs,
+            await arena.RequirementTextAsync(item.Id, scenario));
     }
 
     private static CodingRunView RunView(CodingRun link, SandboxRunView? run, ScenarioDefinition scenario, bool includeOutput)
