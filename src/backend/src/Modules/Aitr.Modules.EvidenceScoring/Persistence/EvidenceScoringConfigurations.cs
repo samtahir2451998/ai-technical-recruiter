@@ -89,3 +89,48 @@ internal sealed class ScoreCitationConfiguration : IEntityTypeConfiguration<Scor
         builder.HasOne<EvidenceItem>().WithMany().HasForeignKey(c => c.EvidenceItemId).OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+// P07 PR 2: the human side — drafted briefs, decisions, appeals and reviewer judgements.
+
+internal sealed class DecisionBriefConfiguration : IEntityTypeConfiguration<DecisionBrief>
+{
+    public void Configure(EntityTypeBuilder<DecisionBrief> builder)
+    {
+        builder.ToTable("decision_briefs");
+        builder.HasKey(b => b.Id);
+        builder.HasIndex(b => b.AssessmentId).IsUnique(); // one brief per assessment; redrafting replaces it
+        builder.Property(b => b.DraftJson).HasColumnType("jsonb");
+        builder.Property(b => b.AiSuggestion).HasMaxLength(20);
+        builder.Property(b => b.AiSuggestionReason).HasMaxLength(500);
+        builder.Property(b => b.AiConfidence).HasMaxLength(10);
+        builder.Property(b => b.HumanDecision).HasMaxLength(20);
+        builder.Property(b => b.HumanReason).HasMaxLength(2_000);
+    }
+}
+
+internal sealed class CandidateAppealConfiguration : IEntityTypeConfiguration<CandidateAppeal>
+{
+    public void Configure(EntityTypeBuilder<CandidateAppeal> builder)
+    {
+        builder.ToTable("candidate_appeals");
+        builder.HasKey(a => a.Id);
+        builder.HasIndex(a => new { a.AssessmentId, a.RaisedAt });
+        builder.Property(a => a.Message).HasMaxLength(4_000);
+        builder.Property(a => a.Status).HasMaxLength(16);
+        builder.Property(a => a.Response).HasMaxLength(4_000);
+    }
+}
+
+internal sealed class ReviewerJudgementConfiguration : IEntityTypeConfiguration<ReviewerJudgement>
+{
+    public void Configure(EntityTypeBuilder<ReviewerJudgement> builder)
+    {
+        builder.ToTable("reviewer_judgements");
+        builder.HasKey(j => j.Id);
+        // One judgement per reviewer per competency: a second opinion is a different reviewer, not a rewrite.
+        builder.HasIndex(j => new { j.AssessmentId, j.CompetencyId, j.ReviewerUserId }).IsUnique();
+        builder.Property(j => j.Outcome).HasMaxLength(16);
+        builder.Property(j => j.Rationale).HasMaxLength(4_000);
+        builder.HasOne<RubricCompetency>().WithMany().HasForeignKey(j => j.CompetencyId).OnDelete(DeleteBehavior.Restrict);
+    }
+}

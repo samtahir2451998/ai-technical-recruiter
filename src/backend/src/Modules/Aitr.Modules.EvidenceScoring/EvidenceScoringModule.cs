@@ -14,6 +14,10 @@ public static class EvidenceScoringModule
         services.AddScoped<EvidenceIndexer>();
         services.AddScoped<ScoreWriter>();
         services.AddScoped<AssessmentEvidenceBuilder>();
+        services.AddScoped<AiScorer>();
+        services.AddScoped<HiringAssistant>();
+        services.AddScoped<ReviewService>();
+        services.AddScoped<ReportBuilder>();
         return services;
     }
 }

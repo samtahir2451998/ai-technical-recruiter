@@ -1,6 +1,6 @@
 # ADR-0017 — Evidence graph and scoring: facts first, opinions on top
 
-**Status:** Proposed (owner approval required before merge)
+**Status:** Accepted for the local build (owner approval of D41/D42 still required before the pilot)
 **Date:** 2026-10-15
 **Phase:** P07 — Evidence graph and scoring
 **Tickets:** P07-01, 02, 03, 05, 15 (PR 1); P07-04, 06, 07, 08, 09, 10, 11, 12, 13, 14 (PR 2)
@@ -101,3 +101,33 @@ needs expert review before real candidates (CLAUDE.md rule 8).
 
 Neither is assumed settled. No fairness, validity or adverse-impact claim is made anywhere in this phase;
 that work requires qualified expert review (CLAUDE.md rule 8) and has not been done.
+
+
+## What PR 2 added (2026-10-15)
+
+- **P07-04** The model is given a *numbered* list of evidence and cites numbers, so it cannot invent a reference —
+  anything outside the list does not resolve. A proposal that ends up citing nothing is downgraded to NOT_ASSESSED
+  rather than stored as a confident score.
+- **P07-06** Two passes over the same evidence, compared and never merged. A gap of more than one rubric point is
+  `HUMAN_REVIEW`; averaging two guesses would manufacture a confidence neither pass had. A smaller gap widens the
+  uncertainty instead of disappearing.
+- **P07-07** A reviewer's judgement always needs a reason, including when agreeing. "I agree because the tests cover
+  the edge case" is reviewable; a bare 3 is not.
+- **P07-08** A candidate can say the result is wrong. Nothing is resolved automatically, only one request is open at
+  a time, and an appeal cannot be closed without a written reply.
+- **P07-09** The report shows every competency, including ones nobody judged, and reports a score that arrived with
+  no evidence as a problem rather than rendering it as sound. Evidence that has gone is shown as unavailable, never
+  silently dropped (D42).
+- **P07-11** The AI suggestion and the human decision are separate columns. A brief with a suggestion and no decision
+  means nobody has decided — not that the AI did. Redrafting is refused once a decision is recorded, because it would
+  change what that person appeared to have read.
+- **P07-13** A blind second opinion sees only its own author's judgement. Showing the first score first is how two
+  independent opinions quietly become one.
+- **P07-14** Stage 3 asks the candidate about a change they *approved* rather than only code they wrote. The question
+  is about what the change does and never hints that anything was wrong with it, so the planted defect stays hidden.
+
+### Still not claimed
+
+No fairness, validity, adverse-impact or calibration claim is made. P07-10 added reproducibility and behaviour tests,
+not a validity study: that needs qualified expert review (CLAUDE.md rule 8) and real outcome data, neither of which
+exists yet.
