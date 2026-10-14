@@ -319,7 +319,12 @@ internal sealed partial class InterviewWorker(GenerationQueue queue, IServiceSco
         List<AiInvocation> invocations, CancellationToken cancellationToken)
     {
         var source = await db.Set<InterviewItem>().AsNoTracking().SingleAsync(i => i.Id == item.SourceItemId, cancellationToken);
-        var labelled = LabelLines(source.Answer ?? string.Empty);
+
+        // P07-14: if the candidate let the agent write something, ask them about that. Someone who read the diff can
+        // explain it; someone who clicked Approve cannot, and that difference is the point. The question is about what
+        // the code does and never hints that anything was wrong with it (P06-05 stays hidden from the candidate).
+        var approved = await ApprovedAgentCodeAsync(db, source.Id, cancellationToken);
+        var labelled = LabelLines(approved?.ProposedContent ?? source.Answer ?? string.Empty);
         var result = await CallAsync(gateway, "interview.follow_up", new()
         {
             ["role"] = session.RoleTitle,
@@ -330,13 +335,27 @@ internal sealed partial class InterviewWorker(GenerationQueue queue, IServiceSco
         return result.Outcome switch
         {
             AiOutcome.Ok => new Generated(result.Output!.Value.GetProperty("question").GetString()!,
-                "Your answer to: " + source.Question + " (" + string.Join(", ", result.Output.Value.GetProperty("cites").EnumerateArray().Select(c => c.GetString())) + ")",
+                (approved is null ? "Your answer to: " + source.Question : "A change you approved in " + approved.Path)
+                    + " (" + string.Join(", ", result.Output.Value.GetProperty("cites").EnumerateArray().Select(c => c.GetString())) + ")",
                 Ref(result)),
             AiOutcome.Unavailable => new Unavailable(),
             _ => new NotAssessed("The Interview Agent could not write an acceptable question about your answer, so it was left out."),
         };
     }
 
+    /// <summary>
+    /// P07-14: the agent change worth asking about for this task — a planted one the candidate approved and kept if
+    /// there is one, otherwise the largest approved change. Null when they approved nothing, in which case Stage 3
+    /// asks about their own code as before.
+    /// </summary>
+    private static async Task<AgentStep?> ApprovedAgentCodeAsync(DbContext db, Guid itemId, CancellationToken cancellationToken)
+    {
+        var approved = await db.Set<AgentStep>().AsNoTracking()
+            .Where(a => a.ItemId == itemId && a.Decision == StepDecision.Approved)
+            .ToListAsync(cancellationToken);
+        return approved.FirstOrDefault(a => a.PlantedDefect != null)
+               ?? approved.OrderByDescending(a => a.ProposedContent.Length).FirstOrDefault();
+    }
     /// <summary>Numbers the candidate's answer as L1, L2… so follow-ups can cite exact lines (checked by the AI guards).</summary>
     internal static string LabelLines(string answer)
     {
