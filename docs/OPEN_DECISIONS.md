@@ -39,6 +39,9 @@
 | D35 | AI output wording (amends D17/D26) | **Owner 2026-10-10:** never 'verdict', 'pass' or 'fail' for AI output — use **'AI suggestion'** (Advance / Do not advance / Hold) and show a fixed note: *'AI-generated, unverified. A person makes every hiring decision.'* Only a human decision is called a decision | Before Phase 7/8 UI |
 | D36 | Model during build vs after deployment | **Owner 2026-10-10, updated 2026-10-12:** local qwen3.5:4b (Ollama) + local Whisper for all building and testing; from **Phase 11 (deployment)** switch to cheap hosted APIs through new adapters (ADR-0004): interview questions = **Claude Haiku 5.5 or Qwen3.8 Flash** (both run on the golden-set benchmark; the better one is picked; a GPU server was rejected by the owner on cost), speech-to-text = **Groq Whisper large-v3-turbo** (same model as local), agent voice = browser. Estimated ~PKR 7 per interview (to be re-measured). Before switching: benchmark, provider data terms with no training on candidate data, candidate notice/consent text naming the AI providers, documented change to release gate 8. Code guards stay with any model | Before deployment |
 | D37 | Production hosting | **Owner 2026-10-12 (for Phase 11):** website on **Cloudflare** (free); API + PostgreSQL on **Railway** (~PKR 6,000-11,000/month); sandbox worker on **Oracle Cloud Always Free** ARM server with Docker Engine + gVisor (free; owner laptop as demo backup). Railway cannot run it (no Docker access, no privileged mode); AI via APIs per D36 (no GPU server). Worker and AI make outbound connections only; worker endpoints need an extra network lock before launch. Prices are estimates, confirmed before buying | Phase 11 |
+| D38 | Default coding-assistance mode for a new workspace | **Proposed by Claude 2026-10-15 (ADR-0016), owner confirmation pending:** new workspaces default to `assisted` — the Agent Arena is the product's differentiator, so it is on unless an Owner switches it off in Policies. This is the opposite of the camera choice (D34, off by default), because assistance is a feature the candidate uses, not a measurement taken of them | Before pilot |
+| D39 | Retention of candidate prompts to the coding agent | **Open:** agent_turns/agent_steps/agent_actions follow the session's retention; there is still no purge job. Same open gap as sandbox output. Needs an owner decision on how long Agent Arena content is kept | Before first paying customer |
+| D40 | Does rejecting a correct agent proposal cost the candidate anything? | **Proposed by Claude 2026-10-15 (ADR-0016), owner confirmation pending:** no. Only approving a defective change counts against oversight; rejecting a good change is at worst neutral, so candidates are never pushed to approve | Phase 6 (P06-06 rubric) |
 
 ## Decision owners and status (P00-02, 2026-10-09)
 Owner = project owner (samtahir2451998). "Owner + counsel" = needs qualified legal/expert review before real candidate data. ADRs in `docs/adr/`.
@@ -82,6 +85,9 @@ Owner = project owner (samtahir2451998). "Owner + counsel" = needs qualified leg
 | D35 AI wording | Decided ('AI suggestion' + fixed note) | Owner | ADR-0006 |
 | D36 Build vs deploy model | Decided (local now; Claude Haiku 5.5 or Qwen3.8 Flash + Groq Whisper APIs from Phase 11, after benchmark + data terms + consent text) | Owner | ADR-0004 |
 | D37 Production hosting | Decided (Cloudflare + Railway + Oracle Always Free worker; no GPU server) | Owner | ADR-0011 |
+| D38 Default assistance mode | Proposed (assisted) — owner confirmation pending | Owner | ADR-0016 |
+| D39 Agent Arena retention | Open | Owner | ADR-0016 |
+| D40 Cost of rejecting a good proposal | Proposed (none) — owner confirmation pending | Owner | ADR-0016 |
 
 ## UI research gate status (2026-10-09)
 Competitor research done (`docs/COMPETITOR_UI_RESEARCH.md`, owner delegated competitor selection). `COMPETITOR_REVIEW_APPROVED` is **not** set: blueprint v0.2 + Claude Design v2 screens await owner approval.

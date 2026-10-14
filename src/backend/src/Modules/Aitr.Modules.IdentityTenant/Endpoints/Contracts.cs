@@ -12,7 +12,9 @@ public sealed record UpdateMemberRequest(string? Role, bool? CanReviewScores, st
 
 public sealed record ApproveJoinRequest(string Role, bool CanReviewScores);
 
-public sealed record WorkspacePolicies(bool CameraPresenceEnabled);
+/// <param name="AssistanceMode">P06-01: "off", "assisted" or "review_only" — what the Stage 2 coding agent may do (ADR-0016).
+/// Always set on a read; omit it on a write to leave the mode unchanged.</param>
+public sealed record WorkspacePolicies(bool CameraPresenceEnabled, string? AssistanceMode);
 
 public sealed record MeResponse(
     Guid Id,

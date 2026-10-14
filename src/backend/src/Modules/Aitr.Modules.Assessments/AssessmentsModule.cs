@@ -23,6 +23,7 @@ public static class AssessmentsModule
         services.AddHostedService<InterviewWorker>();
         services.AddScoped<IAssessmentStatusQuery, AssessmentStatusQuery>();
         services.AddScoped<CodingSupport>();
+        services.AddScoped<AgentArenaService>();
         return services;
     }
 

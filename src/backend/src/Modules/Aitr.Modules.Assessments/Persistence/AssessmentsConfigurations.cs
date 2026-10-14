@@ -1,4 +1,5 @@
 using Aitr.Modules.Assessments.Domain;
+using Aitr.Modules.Assessments.Engine;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -110,5 +111,56 @@ internal sealed class CodingRunConfiguration : IEntityTypeConfiguration<CodingRu
         builder.HasIndex(r => new { r.ItemId, r.RunId }).IsUnique(); // the same files twice reuse one sandbox run
         builder.HasOne<AssessmentSession>().WithMany().HasForeignKey(r => r.SessionId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<InterviewItem>().WithMany().HasForeignKey(r => r.ItemId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+// P06 Agent Arena (ADR-0016). Turns and steps belong to one coding item; agent_actions is append-only evidence.
+
+internal sealed class AgentTurnConfiguration : IEntityTypeConfiguration<AgentTurn>
+{
+    public void Configure(EntityTypeBuilder<AgentTurn> builder)
+    {
+        builder.ToTable("agent_turns");
+        builder.HasKey(t => t.Id);
+        builder.HasIndex(t => new { t.ItemId, t.Ordinal }).IsUnique(); // turns are numbered per item
+        builder.Property(t => t.Prompt).HasMaxLength(AgentLimits.MaxPromptChars);
+        builder.Property(t => t.Status).HasMaxLength(16);
+        builder.Property(t => t.RefusalReason).HasMaxLength(300);
+        builder.Property(t => t.PromptVersion).HasMaxLength(40);
+        builder.Property(t => t.Model).HasMaxLength(80);
+        builder.HasOne<AssessmentSession>().WithMany().HasForeignKey(t => t.SessionId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<InterviewItem>().WithMany().HasForeignKey(t => t.ItemId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class AgentStepConfiguration : IEntityTypeConfiguration<AgentStep>
+{
+    public void Configure(EntityTypeBuilder<AgentStep> builder)
+    {
+        builder.ToTable("agent_steps");
+        builder.HasKey(s => s.Id);
+        builder.HasIndex(s => new { s.TurnId, s.Ordinal }).IsUnique();
+        builder.Property(s => s.Title).HasMaxLength(200);
+        builder.Property(s => s.Rationale).HasMaxLength(2_000);
+        builder.Property(s => s.Path).HasMaxLength(400);
+        builder.Property(s => s.ContentHash).HasMaxLength(64);
+        builder.Property(s => s.PlantedDefect).HasMaxLength(80);
+        builder.Property(s => s.Decision).HasMaxLength(16);
+        builder.Property(s => s.DecisionReason).HasMaxLength(500);
+        builder.HasOne<AgentTurn>().WithMany().HasForeignKey(s => s.TurnId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<AssessmentSession>().WithMany().HasForeignKey(s => s.SessionId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class AgentActionConfiguration : IEntityTypeConfiguration<AgentAction>
+{
+    public void Configure(EntityTypeBuilder<AgentAction> builder)
+    {
+        builder.ToTable("agent_actions");
+        builder.HasKey(a => a.Id);
+        builder.HasIndex(a => new { a.ItemId, a.At });
+        builder.Property(a => a.Kind).HasMaxLength(32);
+        builder.Property(a => a.Detail).HasMaxLength(300);
+        builder.HasOne<AssessmentSession>().WithMany().HasForeignKey(a => a.SessionId).OnDelete(DeleteBehavior.Cascade);
     }
 }

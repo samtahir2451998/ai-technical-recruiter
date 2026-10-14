@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { Camera, FileText, History, MessageSquareHeart, Send, Sparkles } from 'lucide-react';
+import { Bot, Camera, FileText, History, MessageSquareHeart, Send, Sparkles } from 'lucide-react';
 import { FormError, Select } from '../../components/ui/Field';
 import { AiSuggest, PageHeader, SampleBadge } from '../../components/ui/Page';
 import { legalNotices, policyChanges } from '../../demo/admin';
@@ -8,7 +8,9 @@ import { api, ApiError } from '../../lib/api';
 import { cn } from '../../lib/cn';
 import { Btn, Panel, SwitchTrack, Tag, td, tbodyRow } from './kit';
 
-interface Policies { cameraPresenceEnabled: boolean }
+type AssistanceMode = 'off' | 'assisted' | 'review_only';
+
+interface Policies { cameraPresenceEnabled: boolean; assistanceMode: AssistanceMode }
 
 const SOON = 'Available in Phase 10';
 
@@ -52,7 +54,20 @@ export function Policies() {
     setBusy(true);
     setError(null);
     try {
-      await api.patch(base, { cameraPresenceEnabled: on });
+      await api.patch(base, { ...policies, cameraPresenceEnabled: on });
+      await load();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Something went wrong.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function setAssistance(mode: AssistanceMode) {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.patch(base, { ...policies, assistanceMode: mode });
       await load();
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Something went wrong.');
@@ -90,6 +105,29 @@ export function Policies() {
               If you switch it on, candidates who already finished are asked the camera question the next time they open their invitation.
               Every change is recorded in the audit log.
             </p>
+          </Panel>
+
+          {/* Real: coding assistant (P06-01) */}
+          <Panel id="p-agent" title="Coding assistant" icon={Bot} tone="violet">
+            <label className="block text-[13px] font-medium text-slate-700 dark:text-slate-300" htmlFor="assistance-mode">
+              In the Stage 2 coding task, the AI assistant may
+            </label>
+            <select
+              id="assistance-mode"
+              className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-[13px] dark:border-slate-700 dark:bg-slate-900"
+              value={policies?.assistanceMode ?? 'assisted'}
+              disabled={busy || !policies}
+              onChange={(e) => void setAssistance(e.target.value as AssistanceMode)}
+            >
+              <option value="assisted">Propose changes the candidate approves one at a time</option>
+              <option value="review_only">Comment on the candidate's code, but never propose a change</option>
+              <option value="off">Nothing — no assistant in the coding task</option>
+            </select>
+            <p className="text-xs text-ink-muted">
+              The assistant never changes a file on its own. Every suggestion waits for the candidate to approve or reject it, and
+              what they approved, rejected and changed afterwards is part of the evidence a reviewer sees.
+            </p>
+            <p className="text-xs text-ink-muted">A task may narrow this further, but never widen it. Every change is recorded in the audit log.</p>
           </Panel>
 
           {/* Sample: data retention */}

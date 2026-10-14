@@ -22,6 +22,12 @@ public sealed record ScenarioDefinition(
     IReadOnlyDictionary<string, string> TestDescriptions)
 {
     public string Key => $"{Id}@{Version}";
+
+    /// <summary>
+    /// P06-01: an assistance mode this task pins ("off", "assisted", "review_only"), or null to follow the workspace
+    /// policy. A scenario may only narrow what the agent may do — the stricter of the two always wins (ADR-0016).
+    /// </summary>
+    public string? AssistanceMode { get; init; }
 }
 
 /// <summary>Published scenarios (Scenarios module). Unpublished fixtures used only by sandbox tests are not listed.</summary>

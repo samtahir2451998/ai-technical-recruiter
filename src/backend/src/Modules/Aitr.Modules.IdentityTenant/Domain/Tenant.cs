@@ -18,6 +18,12 @@ public sealed class Tenant
     /// <summary>Camera presence check for candidates (D34: off by default; an Owner switches it on in Policies).</summary>
     public bool CameraPresenceEnabled { get; set; }
 
+    /// <summary>
+    /// P06-01 (ADR-0016, D38): how much the Stage 2 coding agent may do — "off", "assisted" (default) or
+    /// "review_only". A scenario may pin a stricter mode, never a wider one.
+    /// </summary>
+    public string AssistanceMode { get; set; } = "assisted";
+
     public DateTimeOffset CreatedAt { get; init; }
 }
 
