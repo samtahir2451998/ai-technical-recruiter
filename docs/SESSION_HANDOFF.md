@@ -1,13 +1,22 @@
-# Session handoff — updated 2026-10-12 evening (read the "CURRENT" section first; older notes below are history)
+# Session handoff — updated 2026-10-15 (read the "CURRENT" section first; older notes below are history)
 
 Start a new Claude Code session in this folder and say: **"Continue from docs/SESSION_HANDOFF.md"**.
 
-## CURRENT (2026-10-12 evening): PHASE 5 DONE → next is Phase 6
-- Phase 5 closed: PR #151 (sandbox engine) + PR #152 (scenarios, coding screen, review pack) merged; P05-11 signed off by the owner (Usama Tahir) in chat 2026-10-12 — independent expert review still **pending** (recommended before the first paying customer).
-- **Next session:** start Phase 6 (Agent Arena, Coding Agent in the Stage 2 right column). First read `docs/PHASES_90_DAYS.md` P06 and the Phase 6 prompts; plan in 2 PRs (owner preference: few PRs, save CI minutes).
-- **Owner to-dos (not blocking Phase 6):** create Oracle Cloud Always Free account (region Dubai or Mumbai) for the worker test on ARM64; decide sandbox output retention; optional outside expert review; update the Claude Design Stage 2 frame when Phase 6 lands.
-- Screens now live after a follow-up PR: Audit log (real entries, names, filters, CSV of loaded rows) and Join request page (real empty state). ~13 screens fully live; ~26 still sample until their phase.
-- **Browser rule:** only device `b20aff57-a796-41ef-a9df-bb215c85ef4b` (this laptop, confirmed 2026-10-12). Never `3694a96c…` (other laptop). Ask when unsure.
+## CURRENT (2026-10-15): PHASE 6 DONE → next is Phase 7
+- Phase 6 closed: PR #154 (Agent Arena engine: policy, agent, evidence, egress) + PR #155 (diff inspection, planted defect, oversight rubric, changing requirement, acceptance suite, Integrity Agent) merged. All 10 tickets closed; milestone has 0 open issues.
+- **Next session:** start Phase 7 (evidence graph and scoring, 15 tickets incl. new #156/#157). Read `docs/PHASES_90_DAYS.md` P07 and the prompts. Plan in 2 PRs (owner preference: few PRs, save CI minutes).
+- **The gap Phase 7 closes:** an interview runs end to end and writes real evidence, but no screen shows a finished interview to a recruiter. Recruiter Sessions / Reviews / Decision briefs are still sample data.
+- **New stand-out tickets** (from `docs/STANDOUT_PLAN.md`): #156 Stage 3 asks the candidate to defend the agent changes they approved; #157 oversight evidence in the Decision Brief. #156 is the cheapest high-value item — it closes the "approve everything blindly" hole.
+- **Owner to-dos:** confirm D38 (agent assisted by default) and D40 (rejecting a good proposal costs nothing); decide D39 (how long Agent Arena content is kept — still open, same gap as sandbox output); update the Claude Design Stage 2 frame to the built Coding assistant panel; Oracle Cloud Always Free account for the ARM64 worker test; optional independent expert review of the sandbox isolation.
+- **Browser rule:** only device `b20aff57-a796-41ef-a9df-bb215c85ef4b` (this laptop). Never `3694a96c…`. Ask when unsure.
+
+### Phase 6 summary (2026-10-14/15)
+- **PR #154 — engine (P06-01, 02, 03, 08).** Assistance policy off/assisted/review_only on the tenant (Admin > Policies), scenario may pin stricter. Prompt `coding.agent_plan@1` (locked). Tables `agent_turns`, `agent_steps`, `agent_actions` with RLS; `agent_actions` rejects UPDATE via trigger (DELETE stays, so retention deletion keeps working). The agent proposes only — it cannot start a sandbox run, and every proposed path is re-checked against the scenario's editable files at proposal **and** approval. ADR-0016.
+- **PR #155 — oversight and integrity (P06-04, 05, 06, 07, 09, 10).** Coding assistant panel with full diff per suggestion; planted defective proposal in `orders-api-bugfix@2` (fixes two bugs correctly, applies the discount with integer division so it is silently always 0); `OversightRubric` reports counts and trap outcomes with no score; requirement change after 2 runs; Integrity Agent pauses on camera-signal loss and resumes on return, with an Integrity Summary written once into the append-only audit trail and asserted to contain no verdict language.
+- **Honest limit:** the camera check detects whether the camera sends a picture, not whether a person is in frame. A covered lens, a closed laptop and a withdrawn permission look identical. True presence detection needs a local face model — a separate owner decision and licence check. No face recognition, no emotion analysis (ADR-0007, D28).
+- **Scenario immutability held:** the lock refused to change published `orders-api-bugfix@1`, so agent content went into `@2` (same code, same tests, same image). Interview content is now `2026-10-15-draft-d`.
+- **Security fix along the way:** pinned `System.Security.Cryptography.Pkcs` 10.0.13 (CVE-2026-84008, CVE-2026-70162; MailKit pulled in a vulnerable 10.0.0 transitively). Unrelated to Phase 6 — it surfaced in CI only.
+- Tests at close: backend 72 integration + 17 architecture + 16 sandbox (13 skipped, need gVisor), AI 49, frontend 28, typecheck clean, scenario lock PASS. All four CI checks green.
 
 ## Earlier (2026-10-12): Phases 0–4 done, all designed screens built
 | Area | Status |
