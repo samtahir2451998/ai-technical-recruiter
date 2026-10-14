@@ -26,8 +26,9 @@ public sealed class MigrationTests(PostgresFixture postgres)
         }
 
         Assert.Equal(
-            ["__ef_migrations_history", "agent_actions", "agent_steps", "agent_turns", "app_users", "assessment_sessions", "audit_events", "auth_events", "candidate_access_codes", "candidate_claims", "candidate_invitations", "candidates", "coding_runs", "coding_workspaces",
-             "consent_records", "email_codes", "interview_items", "join_requests", "model_invocations", "sandbox_runs", "session_events", "tenants", "user_memberships"],
+            ["__ef_migrations_history", "agent_actions", "agent_steps", "agent_turns", "app_users", "assessment_sessions", "audit_events", "auth_events", "candidate_access_codes", "candidate_claims", "candidate_invitations", "candidates", "coding_runs", "coding_workspaces", "competency_scores",
+             "consent_records", "deterministic_results", "email_codes", "evidence_items", "interview_items", "join_requests", "model_invocations", "rubric_competencies", "rubric_versions", "sandbox_runs", "score_citations", "session_events", "tenants",
+             "user_memberships"],
             tables);
     }
 

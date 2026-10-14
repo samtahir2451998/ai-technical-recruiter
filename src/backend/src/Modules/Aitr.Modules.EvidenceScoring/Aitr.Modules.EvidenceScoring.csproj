@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Aitr.SharedKernel\Aitr.SharedKernel.csproj" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.12" />
   </ItemGroup>
 
   <PropertyGroup>
@@ -9,5 +10,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Aitr.Api" />
+    <InternalsVisibleTo Include="Aitr.IntegrationTests" />
+  </ItemGroup>
 
 </Project>

@@ -2,6 +2,7 @@ using Aitr.Modules.Assessments.Domain;
 using Aitr.Modules.Assessments.Endpoints;
 using Aitr.Modules.Assessments.Engine;
 using Aitr.SharedKernel.Candidates;
+using Aitr.SharedKernel.Evidence;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
@@ -26,6 +27,7 @@ public static class AssessmentsModule
         services.AddScoped<AgentArenaService>();
         services.AddScoped<OversightRubric>();
         services.AddScoped<IntegritySummaryBuilder>();
+        services.AddScoped<IEvidenceSource, AssessmentEvidenceSource>();
         return services;
     }
 
