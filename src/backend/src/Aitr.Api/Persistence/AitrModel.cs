@@ -13,6 +13,7 @@ internal static class AitrModel
         typeof(Aitr.Modules.Candidates.CandidatesModuleMarker).Assembly,
         typeof(Aitr.Modules.Assessments.AssessmentsModuleMarker).Assembly,
         typeof(Aitr.Modules.Execution.ExecutionModuleMarker).Assembly,
+        typeof(Aitr.Modules.EvidenceScoring.EvidenceScoringModuleMarker).Assembly,
     ]);
 
     public static Assembly MigrationsAssembly => typeof(AitrModel).Assembly;

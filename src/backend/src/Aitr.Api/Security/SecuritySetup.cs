@@ -7,6 +7,7 @@ using Aitr.Modules.Audit;
 using Aitr.Modules.Candidates;
 using Aitr.Modules.Candidates.Access;
 using Aitr.Modules.Execution;
+using Aitr.Modules.EvidenceScoring;
 using Aitr.Modules.IdentityTenant;
 using Aitr.Modules.Scenarios;
 using Aitr.SharedKernel.Messaging;
@@ -35,6 +36,7 @@ internal static class SecuritySetup
         services.AddAuditModule();
         services.AddCandidatesModule();
         services.AddAssessmentsModule();
+        services.AddEvidenceScoringModule();
         services.AddExecutionModule();
         services.AddScenariosModule();
 
