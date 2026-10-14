@@ -155,7 +155,7 @@ public sealed class TypedInterviewTests(PostgresFixture postgres)
         // makes it the first follow-up target.
         (await candidate.PatchAsJsonAsync($"/api/v1/candidate/assessment/items/{view.CurrentItemId}/draft", new { text = "draft" })).EnsureSuccessStatusCode();
         view = await AnswerAsync(candidate, view.CurrentItemId!.Value, "I would look at the logs and the database queries first, then add caching.");
-        Assert.Equal("orders-api-bugfix@1", view.Current.Scenario);
+        Assert.Equal("orders-api-bugfix@2", view.Current.Scenario); // @2 adds the Agent Arena; same code and tests as @1
         (await candidate.PostAsJsonAsync("/api/v1/candidate/assessment/events", new { kind = "paste", value = 900, itemId = view.CurrentItemId })).EnsureSuccessStatusCode();
         view = await PostAsync(candidate, $"/items/{view.CurrentItemId}/coding/submit", FilesBody(OrdersFile, FixedOrders));
         Assert.Equal("sql-weekly-report@1", view.Current.Scenario);

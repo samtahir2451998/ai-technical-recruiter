@@ -2,12 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Circle, FileCode2, Lock, XCircle } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { CodeEditor } from '../../components/code/CodeEditor';
-import { api, ApiError, type Assessment, type AssessmentItem, type CodingRun, type CodingTask } from '../../lib/api';
+import { AgentPanel } from '../../components/code/AgentPanel';
+import { api, ApiError, type AgentView, type Assessment, type AssessmentItem, type CodingRun, type CodingTask } from '../../lib/api';
 import { cn } from '../../lib/cn';
 
 /**
  * Stage 2 coding task (Phase 5, P05-02), laid out like the approved Stage 2 arena design (V2 Step 5): files | editor | task panel,
- * with the dark test panel underneath. The right column shows the task brief and checks; the Coding Agent plan joins it in Phase 6.
+ * with the dark test panel underneath. The right column holds the task brief, the Coding Agent plan (P06-04) and the checks.
  * Autosaves every few seconds; "Run tests" runs the code in the isolated sandbox; results come only from the sandbox's signed run.
  */
 
@@ -41,6 +42,16 @@ export function CodingArena({ item, onAssessment, onError }: {
   const [confirming, setConfirming] = useState(false);
   const dirty = useRef(false);
   const latest = useRef<Record<string, string>>({});
+
+  /** P06-04: an approved agent change rewrote a file on the server; bring the editor back in step with it. */
+  const reloadAfterAgent = useCallback((_view: AgentView) => {
+    api.get<CodingTask>(url + '/coding').then((t) => {
+      setTask(t);
+      const next = Object.fromEntries(t.files.map((f) => [f.path, f.content]));
+      latest.current = next;
+      setContents(next);
+    }).catch(() => undefined);
+  }, [url]);
 
   const editableFiles = useCallback(
     () => (task?.files ?? []).filter((f) => f.editable).map((f) => ({ path: f.path, content: latest.current[f.path] ?? f.content })),
@@ -195,6 +206,20 @@ export function CodingArena({ item, onAssessment, onError }: {
           <div className="space-y-2 text-[13px] leading-relaxed text-ink">
             {task.instructions.map((line, i) => <p key={i}>{line}</p>)}
           </div>
+          {task.addedRequirement && (
+            <section aria-labelledby="changed-h" role="status" className="rounded-lg border border-amber-300 bg-amber-50 p-3">
+              <h3 id="changed-h" className="text-[13px] font-semibold text-amber-900">The brief has changed</h3>
+              <p className="mt-1 text-[13px] leading-relaxed text-amber-900">{task.addedRequirement}</p>
+            </section>
+          )}
+          <AgentPanel
+            itemId={item.id}
+            language={task.language}
+            locked={locked}
+            files={editableFiles}
+            onApplied={reloadAfterAgent}
+            onError={onError}
+          />
           <section aria-labelledby="checks-h" className="rounded-lg border border-line bg-surface p-3">
             <h3 id="checks-h" className="text-[13px] font-semibold">Checks {lastRun && lastRun.status === 'Completed' && <span className="font-mono font-medium text-ink-muted">{passed}/{checks.length}</span>}</h3>
             <ul className="mt-2 flex flex-col gap-1.5 text-[13px]">

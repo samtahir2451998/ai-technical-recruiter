@@ -158,7 +158,15 @@ public static class SessionEventKind
     public const string FocusReturned = "focus_returned";
     public const string Paste = "paste";
 
-    public static bool IsValid(string kind) => kind is FocusLost or FocusReturned or Paste;
+    /// <summary>
+    /// P06-10: the camera stopped sending a picture (covered, switched off, or permission withdrawn). Presence only —
+    /// no video is sent, stored or looked at, and there is no face recognition or emotion analysis (ADR-0007, D28).
+    /// </summary>
+    public const string CameraLost = "camera_lost";
+
+    public const string CameraReturned = "camera_returned";
+
+    public static bool IsValid(string kind) => kind is FocusLost or FocusReturned or Paste or CameraLost or CameraReturned;
 }
 
 /// <summary>P03-07 provenance stored with the session: which model and prompt produced each AI output. Metadata only. Append-only.</summary>

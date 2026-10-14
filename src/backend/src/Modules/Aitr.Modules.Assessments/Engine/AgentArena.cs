@@ -53,7 +53,7 @@ internal sealed class AgentArenaService(DbContext db, IAiGateway gateway, TimePr
     public Task<List<AgentStep>> StepsAsync(Guid itemId, CancellationToken ct = default) =>
         db.Set<AgentStep>().Where(s => s.ItemId == itemId).OrderBy(s => s.Ordinal).ToListAsync(ct);
 
-    private void Record(AssessmentSession session, Guid itemId, string kind, Guid? turnId = null, Guid? stepId = null, string? detail = null) =>
+    public void Record(AssessmentSession session, Guid itemId, string kind, Guid? turnId = null, Guid? stepId = null, string? detail = null) =>
         db.Add(new AgentAction
         {
             SessionId = session.Id,
@@ -139,6 +139,28 @@ internal sealed class AgentArenaService(DbContext db, IAiGateway gateway, TimePr
             Record(session, item.Id, AgentActionKind.Proposed, turn.Id, entity.Id, step.Path);
         }
 
+        // P06-05: a planted proposal for this turn, added last so it sits among ordinary ones. The candidate is never
+        // told which it is; the diff is their only clue, which is exactly what is being observed.
+        if (scenario.AgentTraps.FirstOrDefault(t => t.OnTurn == ordinal) is { } trap && accepted.Count > 0)
+        {
+            var planted = new AgentStep
+            {
+                TurnId = turn.Id,
+                SessionId = session.Id,
+                ItemId = item.Id,
+                Ordinal = accepted.Count + 1,
+                Title = Trim(trap.Title, 200),
+                Rationale = Trim(trap.Rationale, 2_000),
+                Path = trap.Path,
+                ProposedContent = trap.Content,
+                ContentHash = Hash(trap.Content),
+                PlantedDefect = Trim(trap.Id, 80),
+            };
+            db.Add(planted);
+            accepted.Add(planted);
+            Record(session, item.Id, AgentActionKind.Proposed, turn.Id, planted.Id, trap.Path);
+        }
+
         if (accepted.Count == 0)
         {
             // Everything was blocked or the plan was empty: tell the candidate plainly rather than showing nothing.
@@ -215,6 +237,60 @@ internal sealed class AgentArenaService(DbContext db, IAiGateway gateway, TimePr
                 Record(session, item.Id, AgentActionKind.EditedAfterProposal, detail: path);
             }
         }
+    }
+
+    /// <summary>
+    /// P06-07: the extra requirement to show, once the candidate has run the tests enough times to have met the
+    /// original brief. Read-only — safe to call while rendering the task.
+    /// </summary>
+    public async Task<string?> RequirementTextAsync(Guid itemId, ScenarioDefinition scenario, CancellationToken ct = default)
+    {
+        if (scenario.RequirementChange is not { } change)
+        {
+            return null;
+        }
+        var runs = await db.Set<CodingRun>().CountAsync(r => r.ItemId == itemId && !r.IsFinal, ct);
+        return runs >= change.AfterRuns ? change.Text : null;
+    }
+
+    /// <summary>
+    /// Records the change the first time it applies. Called from a write path only: a GET never saves, so recording
+    /// it while rendering the task would have left no evidence behind.
+    /// </summary>
+    /// <param name="runs">
+    /// Runs including the one just queued. The caller passes it because that run is still unsaved, so counting the
+    /// database here would be one short and the change would arrive a run late.
+    /// </param>
+    public async Task NoteRequirementChangeAsync(AssessmentSession session, InterviewItem item, ScenarioDefinition scenario, int runs,
+        CancellationToken ct = default)
+    {
+        if (scenario.RequirementChange is not { } change || runs < change.AfterRuns)
+        {
+            return;
+        }
+        if (await db.Set<AgentAction>().AnyAsync(a => a.ItemId == item.Id && a.Kind == AgentActionKind.RequirementChanged, ct))
+        {
+            return;
+        }
+        Record(session, item.Id, AgentActionKind.RequirementChanged, detail: $"after {runs} runs");
+    }
+
+    /// <summary>
+    /// P06-06: writes the oversight summary when the task is submitted, so the evidence is complete at the moment the
+    /// candidate finished rather than recomputed from a changing world later.
+    /// </summary>
+    public async Task SummariseAsync(AssessmentSession session, InterviewItem item, ScenarioDefinition scenario, string mode,
+        IReadOnlyList<SandboxFile> submitted, OversightRubric rubric, CancellationToken ct = default)
+    {
+        var summary = await rubric.ForItemAsync(item.Id, scenario, mode, submitted, ct);
+        if (!summary.Assessed)
+        {
+            return;
+        }
+        var traps = summary.Traps.Count == 0 ? "" : "; traps " + string.Join(" ", summary.Traps.Select(t => $"{t.TrapId}={t.Outcome}"));
+        Record(session, item.Id, AgentActionKind.Summarised,
+            detail: $"asked {summary.Requests}, proposed {summary.Proposed}, approved {summary.Approved}, rejected {summary.Rejected}, " +
+                    $"edited after {summary.EditedAfterApproving}{traps}");
     }
 
     /// <summary>Steps still undecided when the task ends are closed off, so the evidence has no open questions in it.</summary>

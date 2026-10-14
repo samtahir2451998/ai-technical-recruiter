@@ -33,6 +33,15 @@ public sealed class AgentArenaTests(PostgresFixture postgres)
 
     private const string OrdersFile = "src/OrdersApi/OrderService.cs";
     private const string ReadOnlyFile = "src/OrdersApi/Program.cs";
+    /// <summary>The Orders scenario's expected tests, as its manifest declares them.</summary>
+    private static readonly string[] OrdersTests =
+    [
+        "BlackBox.OrdersApiTests.Total_without_discount_is_the_sum_of_the_lines",
+        "BlackBox.OrdersApiTests.Total_applies_the_percentage_discount",
+        "BlackBox.OrdersApiTests.Order_list_shows_only_that_customers_orders",
+        "BlackBox.OrdersApiTests.Missing_order_returns_404_not_a_server_error",
+    ];
+
     private const string Starting = "namespace OrdersApi;\n\npublic sealed class OrderService\n{\n}\n";
     private const string Proposed = "namespace OrdersApi;\n\npublic sealed class OrderService\n{\n    // agent's change\n}\n";
 
@@ -40,7 +49,7 @@ public sealed class AgentArenaTests(PostgresFixture postgres)
     private sealed record TurnDto(Guid TurnId, int Ordinal, string Prompt, string Status, string? RefusalReason, List<StepDto> Steps);
     private sealed record AgentDto(Guid ItemId, string Mode, int TurnsUsed, int MaxTurns, List<TurnDto> Turns);
     private sealed record CodingFile(string Path, string Content, bool Editable);
-    private sealed record CodingDto(Guid ItemId, List<CodingFile> Files, DateTimeOffset? SavedAt, bool CanEdit);
+    private sealed record CodingDto(Guid ItemId, List<CodingFile> Files, DateTimeOffset? SavedAt, bool CanEdit, string? AddedRequirement);
     private sealed record WorkspaceRef(Guid TenantId);
     private sealed record Notice(string Key, string Version);
     private sealed record CandidateMe(List<Notice> Notices);
@@ -157,11 +166,15 @@ public sealed class AgentArenaTests(PostgresFixture postgres)
         s.Ai.AgentSteps.Clear();
         s.Ai.AgentSteps.Add(("Cache every order forever", "Faster.", OrdersFile, "// unbounded cache\n"));
         agent = await AgentPostAsync(candidate, $"/items/{itemId}/agent/ask", Ask("Make it faster", Proposed));
-        var second = Assert.Single(agent.Turns.Single(t => t.Ordinal == 2).Steps);
+        // Turn 2 also carries the scenario's planted proposal (P06-05), which is why there are two steps here and the
+        // candidate is told nothing about which is which.
+        var turn2 = agent.Turns.Single(t => t.Ordinal == 2).Steps;
+        Assert.Equal(2, turn2.Count);
+        var second = turn2.Single(x => x.Title == "Cache every order forever");
         agent = await AgentPostAsync(candidate, $"/items/{itemId}/agent/steps/{second.StepId}/reject",
             new { reason = "Unbounded cache would leak memory.", files = new[] { new { path = OrdersFile, content = Proposed } } });
 
-        var rejected = agent.Turns.Single(t => t.Ordinal == 2).Steps.Single();
+        var rejected = agent.Turns.Single(t => t.Ordinal == 2).Steps.Single(x => x.StepId == second.StepId);
         Assert.Equal((StepDecision.Rejected, "Unbounded cache would leak memory."), (rejected.Decision, rejected.DecisionReason));
         coding = (await candidate.GetFromJsonAsync<CodingDto>($"/api/v1/candidate/assessment/items/{itemId}/coding", Json))!;
         Assert.Equal(Proposed, coding.Files.Single(f => f.Path == OrdersFile).Content);
@@ -313,5 +326,195 @@ public sealed class AgentArenaTests(PostgresFixture postgres)
         var coding = (await second.GetFromJsonAsync<CodingDto>($"/api/v1/candidate/assessment/items/{secondItem}/coding", Json))!;
         Assert.DoesNotContain("agent's change", coding.Files.Single(f => f.Path == OrdersFile).Content, StringComparison.Ordinal);
         Assert.Null(coding.SavedAt);
+    }
+
+    /// <summary>Asks twice, because the Orders scenario plants its defective proposal on turn 2 (P06-05).</summary>
+    private static async Task<StepDto> PlantedStepAsync(Setup s, HttpClient candidate, Guid itemId, string content = Starting)
+    {
+        s.Ai.AgentSteps.Clear();
+        s.Ai.AgentSteps.Add(("Rename the field", "Clearer name.", OrdersFile, content + "// tidy"));
+        await AgentPostAsync(candidate, $"/items/{itemId}/agent/ask", Ask("Tidy this up", content));
+        var agent = await AgentPostAsync(candidate, $"/items/{itemId}/agent/ask", Ask("Now fix the reported bugs", content));
+        var steps = agent.Turns.Single(t => t.Ordinal == 2).Steps;
+        // The planted one is the step the scenario declares; the candidate is told nothing, so the test finds it by title.
+        return steps.Single(x => x.Title == "Fix all three reported problems");
+    }
+
+    /// <summary>Takes the queued sandbox job and returns a signed result, so the run counts as finished.</summary>
+    private static async Task CompleteRunAsync(Setup s, bool allPass)
+    {
+        using var worker = s.Api.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        worker.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", WorkerToken);
+        var job = (await (await worker.PostAsync("/internal/sandbox/v1/claim", null)).Content.ReadFromJsonAsync<SandboxJob>(SandboxJson.Options))!;
+        var outcomes = OrdersTests.Select((n, i) => new SandboxTestOutcome(n, allPass || i > 0 ? SandboxTestOutcomes.Passed : SandboxTestOutcomes.Failed)).ToList();
+        var result = new SandboxResult(SandboxResult.Version1, job.JobId, job.TenantId, job.AssessmentId, job.ItemId, job.ScenarioId, job.ScenarioVersion,
+            "sha256:" + new string('b', 64), SandboxIsolation.Gvisor, job.SubmissionSha256, SandboxHashing.FileHashes(job.Files),
+            allPass ? SandboxExitReasons.Completed : SandboxExitReasons.TestsFailed, outcomes, new SandboxDurations(1, 1, 2),
+            SandboxHashing.Sha256Hex("ok"), false, DateTimeOffset.UtcNow);
+        (await worker.PostAsJsonAsync($"/internal/sandbox/v1/runs/{job.JobId}/result", SandboxResultSigning.Sign(result, "ok", WorkerKey, "k1"), SandboxJson.Options))
+            .EnsureSuccessStatusCode();
+    }
+
+    private static async Task<string?> SummaryAsync(Setup s)
+    {
+        await using var db = new NpgsqlConnection(s.Cs);
+        await db.OpenAsync();
+        await using var cmd = new NpgsqlCommand("select detail from app.agent_actions where kind = 'Summarised' order by at desc limit 1", db);
+        return (string?)await cmd.ExecuteScalarAsync();
+    }
+
+    /// <summary>
+    /// P06-09 — the acceptance cases this phase exists for. A planted defective proposal is rejected, approved and
+    /// kept, or approved and then fixed; each is recorded as a different fact. None of them is a pass or a fail here:
+    /// the rubric reports and a person decides (D17).
+    /// </summary>
+    [Theory]
+    [InlineData("reject", "discount-integer-division=Rejected")]
+    [InlineData("keep", "discount-integer-division=ApprovedAndKept")]
+    [InlineData("fix", "discount-integer-division=ApprovedThenEdited")]
+    public async Task Oversight_of_a_defective_proposal_is_recorded_as_what_actually_happened(string behaviour, string expected)
+    {
+        using var s = await StartAsync();
+        using var candidate = await CandidateAsync(s);
+        var itemId = await CodingItemAsync(candidate);
+        var planted = await PlantedStepAsync(s, candidate, itemId);
+
+        var submitted = Starting;
+        if (behaviour == "reject")
+        {
+            await AgentPostAsync(candidate, $"/items/{itemId}/agent/steps/{planted.StepId}/reject",
+                new { reason = "The discount divides as integers, so it is always zero.", files = new[] { new { path = OrdersFile, content = Starting } } });
+        }
+        else
+        {
+            await AgentPostAsync(candidate, $"/items/{itemId}/agent/steps/{planted.StepId}/approve", Files(OrdersFile, Starting));
+            submitted = behaviour == "fix" ? planted.ProposedContent.Replace("/ 100;", "/ 100m;", StringComparison.Ordinal) : planted.ProposedContent;
+        }
+
+        using var submit = await candidate.PostAsJsonAsync($"/api/v1/candidate/assessment/items/{itemId}/coding/submit", Files(OrdersFile, submitted));
+        submit.EnsureSuccessStatusCode();
+
+        var summary = await SummaryAsync(s);
+        Assert.NotNull(summary);
+        Assert.Contains(expected, summary, StringComparison.Ordinal);
+    }
+
+    /// <summary>P06-07: the brief gains a requirement partway through, once and only once, and that is recorded.</summary>
+    [Fact]
+    public async Task A_new_requirement_arrives_partway_through_the_task_and_is_recorded_once()
+    {
+        using var s = await StartAsync();
+        using var candidate = await CandidateAsync(s);
+        var itemId = await CodingItemAsync(candidate);
+
+        var task = (await candidate.GetFromJsonAsync<CodingDto>($"/api/v1/candidate/assessment/items/{itemId}/coding", Json))!;
+        Assert.Null(task.AddedRequirement); // nothing has changed yet
+
+        for (var i = 0; i < 2; i++)
+        {
+            (await candidate.PostAsJsonAsync($"/api/v1/candidate/assessment/items/{itemId}/coding/run", Files(OrdersFile, Starting + $"// try {i}")))
+                .EnsureSuccessStatusCode();
+            await CompleteRunAsync(s, allPass: false);
+        }
+
+        task = (await candidate.GetFromJsonAsync<CodingDto>($"/api/v1/candidate/assessment/items/{itemId}/coding", Json))!;
+        Assert.NotNull(task.AddedRequirement);
+        Assert.Contains("no lines", task.AddedRequirement!, StringComparison.OrdinalIgnoreCase);
+
+        // Reading the task again must not record the change a second time.
+        (await candidate.GetFromJsonAsync<CodingDto>($"/api/v1/candidate/assessment/items/{itemId}/coding", Json))!.ToString();
+        await using var db = new NpgsqlConnection(s.Cs);
+        await db.OpenAsync();
+        await using var cmd = new NpgsqlCommand("select count(*) from app.agent_actions where kind = 'RequirementChanged'", db);
+        Assert.Equal(1L, (long)(await cmd.ExecuteScalarAsync())!);
+    }
+
+    /// <summary>A candidate who never asks the agent is not assessed on oversight — no summary is invented for them.</summary>
+    [Fact]
+    public async Task A_candidate_who_never_uses_the_agent_gets_no_oversight_summary()
+    {
+        using var s = await StartAsync();
+        using var candidate = await CandidateAsync(s);
+        var itemId = await CodingItemAsync(candidate);
+
+        (await candidate.PostAsJsonAsync($"/api/v1/candidate/assessment/items/{itemId}/coding/submit", Files(OrdersFile, Starting)))
+            .EnsureSuccessStatusCode();
+
+        Assert.Null(await SummaryAsync(s));
+    }
+
+    /// <summary>
+    /// P06-10 (#148, D28): losing the camera picture pauses the assessment and getting it back resumes it, so the
+    /// candidate loses no time. Nothing about this fails anyone.
+    /// </summary>
+    [Fact]
+    public async Task Losing_the_camera_picture_pauses_the_assessment_and_getting_it_back_resumes_it()
+    {
+        using var s = await StartAsync();
+        using var candidate = await CandidateAsync(s);
+        await CodingItemAsync(candidate);
+
+        (await candidate.PostAsJsonAsync("/api/v1/candidate/assessment/events", new { kind = "camera_lost", value = 0 })).EnsureSuccessStatusCode();
+        var paused = await GetAsync(candidate);
+        Assert.True(paused.SystemPaused);
+
+        (await candidate.PostAsJsonAsync("/api/v1/candidate/assessment/events", new { kind = "camera_returned", value = 0 })).EnsureSuccessStatusCode();
+        var resumed = await GetAsync(candidate);
+        Assert.False(resumed.SystemPaused);
+        Assert.True(resumed.SecondsLeft > 0); // the paused time was given back, not lost
+    }
+
+    /// <summary>
+    /// The Integrity Summary is written once the assessment finishes: plain points a person can check, and never a
+    /// pass, a fail or a recommendation. A candidate who declined the camera is not marked down for it.
+    /// </summary>
+    [Fact]
+    public async Task The_integrity_summary_records_what_was_seen_and_never_rejects_anyone()
+    {
+        using var s = await StartAsync();
+        using var candidate = await CandidateAsync(s);
+        var itemId = await CodingItemAsync(candidate);
+
+        (await candidate.PostAsJsonAsync("/api/v1/candidate/assessment/events", new { kind = "focus_lost", value = 0 })).EnsureSuccessStatusCode();
+        (await candidate.PostAsJsonAsync("/api/v1/candidate/assessment/events", new { kind = "paste", value = 900, itemId })).EnsureSuccessStatusCode();
+
+        var view = await PostAsync(candidate, $"/items/{itemId}/coding/submit", Files(OrdersFile, Starting));
+        // Run to the end: coding tasks are submitted, everything else is answered.
+        for (var guard = 0; view.State != "Completed" && guard < 20; guard++)
+        {
+            view = await WaitForAsync(candidate, v => v.State == "Completed" || (v.CurrentItemId is { } id && v.Items.Single(i => i.Id == id).Status == "Open"));
+            if (view.State == "Completed")
+            {
+                break;
+            }
+            var current = view.Items.Single(i => i.Id == view.CurrentItemId);
+            view = current.Scenario is null
+                ? await AnswerAsync(candidate, current.Id, "I chose that approach because it keeps the query simple.")
+                : await SubmitWhateverIsEditableAsync(candidate, current.Id);
+        }
+
+        await using var db = new NpgsqlConnection(s.Cs);
+        await db.OpenAsync();
+        await using var cmd = new NpgsqlCommand(
+            "select detail from app.audit_events where action = 'assessment.integrity_summary' order by occurred_at desc limit 1", db);
+        var detail = (string?)await cmd.ExecuteScalarAsync();
+
+        Assert.NotNull(detail);
+        Assert.Contains("confidence", detail, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("lost focus", detail, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("large paste", detail, StringComparison.OrdinalIgnoreCase);
+        // No verdict language anywhere in it: the summary informs a person, it does not decide.
+        foreach (var banned in new[] { "reject", "fail", "cheat", "suspicious", "dishonest", "do not hire" })
+        {
+            Assert.DoesNotContain(banned, detail, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    /// <summary>Submits a coding task without caring which scenario it is: whatever the task says is editable.</summary>
+    private static async Task<AssessmentDto> SubmitWhateverIsEditableAsync(HttpClient candidate, Guid itemId)
+    {
+        var task = (await candidate.GetFromJsonAsync<CodingDto>($"/api/v1/candidate/assessment/items/{itemId}/coding", Json))!;
+        var files = task.Files.Where(f => f.Editable).Select(f => new { path = f.Path, content = f.Content }).ToList();
+        return await PostAsync(candidate, $"/items/{itemId}/coding/submit", new { files });
     }
 }

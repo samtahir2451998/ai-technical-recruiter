@@ -3,6 +3,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AssessmentItem, CodingTask } from '../../lib/api';
 import { CodingArena } from './CodingArena';
 
+// Monaco needs a real browser; plain elements stand in for it here.
+vi.mock('../../components/code/DiffView', () => ({
+  DiffView: ({ path }: { path: string }) => <pre data-testid="diff-view">{path}</pre>,
+}));
+
 // Monaco needs a real browser; a plain textarea stands in for it here.
 vi.mock('../../components/code/CodeEditor', () => ({
   CodeEditor: ({ files, activePath, onChange }: { files: { path: string; content: string }[]; activePath: string; onChange: (p: string, c: string) => void }) => (
@@ -14,7 +19,7 @@ const item = { id: 'item-1', stage: 2, kind: 'Fixed', status: 'Open', question: 
 
 const task = (runs: CodingTask['runs'] = []): CodingTask => ({
   itemId: 'item-1', scenario: 'orders-api-bugfix@1', title: 'Fix the Orders API', summary: 'Three bugs.', instructions: ['Fix OrderService.cs.'],
-  language: 'csharp', savedAt: null, canEdit: true, runsUsed: runs.length, maxRuns: 15, runs,
+  language: 'csharp', savedAt: null, canEdit: true, runsUsed: runs.length, maxRuns: 15, runs, addedRequirement: null,
   files: [
     { path: 'src/OrdersApi/OrderService.cs', content: 'class A {}', editable: true },
     { path: 'src/OrdersApi/Program.cs', content: 'app.Run();', editable: false },
