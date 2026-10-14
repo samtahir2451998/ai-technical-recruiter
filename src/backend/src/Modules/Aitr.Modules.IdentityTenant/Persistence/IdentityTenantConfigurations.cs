@@ -16,6 +16,7 @@ internal sealed class TenantConfiguration : IEntityTypeConfiguration<Tenant>
         builder.Property(t => t.SeatLimit).HasDefaultValue(5);
         builder.Property(t => t.Status).HasMaxLength(16).HasDefaultValue(TenantStatus.Active);
         builder.Property(t => t.CameraPresenceEnabled).HasDefaultValue(false);
+        builder.Property(t => t.AssistanceMode).HasMaxLength(16).HasDefaultValue("assisted");
         builder.Property(t => t.CreatedAt).HasDefaultValueSql("now()");
     }
 }

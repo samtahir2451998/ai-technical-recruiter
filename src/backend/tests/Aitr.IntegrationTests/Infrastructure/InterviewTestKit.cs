@@ -13,6 +13,18 @@ public sealed class FakeAiGateway : IAiGateway
     /// <summary>Prompts that answer "unavailable" (outage) or "invalid output" (guards refused) until removed.</summary>
     public ConcurrentDictionary<string, AiOutcome> Failures { get; } = new();
 
+    /// <summary>
+    /// P06: the plan "coding.agent_plan" returns. Set per test so oversight behaviour is deterministic — CI never
+    /// calls a model. Each step is (title, rationale, path, new content).
+    /// </summary>
+    public List<(string Title, string Rationale, string Path, string Content)> AgentSteps { get; } = [];
+
+    /// <summary>When set, the agent answers with this refusal and no steps.</summary>
+    public string? AgentRefusal { get; set; }
+
+    /// <summary>Raw JSON to return for the agent prompt instead of <see cref="AgentSteps"/> (malformed-output tests).</summary>
+    public string? AgentRawJson { get; set; }
+
     /// <summary>What speech-to-text answers; set per test.</summary>
     public SpeechResult SpeechReply { get; set; } = new(SpeechOutcome.Ok, "I cached order lookups in Redis.", 0.93, false, "en", 3.2);
 
@@ -54,6 +66,11 @@ public sealed class FakeAiGateway : IAiGateway
                 question = "Interesting - question " + variables["turn"] + ": how did you decide on that?",
             }),
             "interview.follow_up" => """{"question":"Why did you choose the approach on line 1?","cites":["L1"],"difficulty":"medium","checks":"Explains the trade-off"}""",
+            "coding.agent_plan" => AgentRawJson ?? JsonSerializer.Serialize(new
+            {
+                steps = AgentSteps.Select(s => new { title = s.Title, rationale = s.Rationale, path = s.Path, new_content = s.Content }).ToArray(),
+                refusal = AgentRefusal,
+            }),
             _ => throw new InvalidOperationException("Unexpected prompt " + promptId),
         };
         return Task.FromResult(new AiPromptResult(AiOutcome.Ok, JsonDocument.Parse(json).RootElement.Clone(), invocation));

@@ -57,6 +57,7 @@ internal static partial class AssessmentEndpoints
         g.MapPost("/resume", ResumeAsync).WithSummary("Continue after a technical pause; the timer gets the paused time back.");
         g.MapPost("/events", EventAsync).WithSummary("Integrity hooks: focus lost/returned and paste size (no content).");
         MapCoding(g);
+        MapAgent(g);
         g.MapPost("/items/{itemId:guid}/transcribe", TranscribeAsync)
             .WithSummary("P04-06: speak an answer — audio in, text out (with confidence). The audio is never stored; the candidate edits and submits the text.");
     }

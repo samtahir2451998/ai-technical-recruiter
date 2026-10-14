@@ -1,3 +1,4 @@
+using Aitr.SharedKernel.Assistance;
 using Aitr.Modules.IdentityTenant.Domain;
 using Aitr.Modules.IdentityTenant.Identity;
 using Aitr.SharedKernel.Auditing;
@@ -35,19 +36,34 @@ internal static class TeamEndpoints
 
         var policies = tenant.MapGroup("/policies").WithTags("policies").WithMetadata(new PermissionRequirement(Permissions.ManagePolicies));
         policies.MapGet("", GetPoliciesAsync);
-        policies.MapPatch("", SetPoliciesAsync).WithSummary("Workspace policies (C1 subset): camera presence check on/off (D34).");
+        policies.MapPatch("", SetPoliciesAsync).WithSummary("Workspace policies (C1 subset): camera presence check (D34) and coding-agent assistance mode (P06-01).");
     }
 
     private static async Task<Ok<WorkspacePolicies>> GetPoliciesAsync(RequestContext request, DbContext db) =>
-        TypedResults.Ok(await db.Set<Tenant>().Where(t => t.Id == request.TenantId).Select(t => new WorkspacePolicies(t.CameraPresenceEnabled)).SingleAsync());
+        TypedResults.Ok(await db.Set<Tenant>().Where(t => t.Id == request.TenantId).Select(t => new WorkspacePolicies(t.CameraPresenceEnabled, t.AssistanceMode)).SingleAsync());
 
-    private static async Task<NoContent> SetPoliciesAsync(WorkspacePolicies body, RequestContext request, DbContext db, IAuditLog audit)
+    private static async Task<Results<NoContent, ProblemHttpResult>> SetPoliciesAsync(WorkspacePolicies body, RequestContext request, DbContext db, IAuditLog audit)
     {
+        if (body.AssistanceMode is { } requested && !AssistanceMode.IsKnown(requested))
+        {
+            return TypedResults.Problem("Choose off, assisted or review_only.", statusCode: StatusCodes.Status400BadRequest);
+        }
         var tenant = await db.Set<Tenant>().SingleAsync(t => t.Id == request.TenantId);
+        var changed = false;
         if (tenant.CameraPresenceEnabled != body.CameraPresenceEnabled)
         {
             tenant.CameraPresenceEnabled = body.CameraPresenceEnabled;
             audit.AddTenantEvent("policy.updated", AuditOutcome.Success, "tenant", tenant.Id, "camera presence " + (body.CameraPresenceEnabled ? "on" : "off"));
+            changed = true;
+        }
+        if (body.AssistanceMode is { } mode && tenant.AssistanceMode != mode)
+        {
+            tenant.AssistanceMode = mode;
+            audit.AddTenantEvent("policy.updated", AuditOutcome.Success, "tenant", tenant.Id, "coding assistance " + mode);
+            changed = true;
+        }
+        if (changed)
+        {
             await db.SaveChangesAsync();
         }
         return TypedResults.NoContent();
